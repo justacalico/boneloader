@@ -1,0 +1,202 @@
+stages:
+  - sync
+  - release
+  - deploy
+
+variables:
+  GLAB_ENABLE_CI_AUTOLOGIN: "true"
+  GLAB_VERSION: "1.113.0"
+  GIT_DEPTH: "0"
+  GIT_STRATEGY: "fetch"
+  BASE_IMAGE: "debian:bookworm-slim"
+
+.github-common: &github-common
+  tags: [linux-truenas]
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache bash curl jq git github-cli openssh-client
+
+github-sync:
+  tags: [linux-truenas]
+  stage: sync
+  <<: *github-common
+  timeout: 3h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_TAG
+  before_script:
+    - apk add --no-cache bash git github-cli openssh-client
+    - sh scripts/setup-ssh-key.sh GITHUB_SSH_PRIVATE_KEY github.com
+  script:
+    - git remote add github git@github.com:justacalico/boneloader.git || true
+    - git remote update github
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        LOCAL_SHA=$(git rev-parse "$CI_COMMIT_TAG")
+        REMOTE_SHA=$(git ls-remote --tags github "refs/tags/$CI_COMMIT_TAG" | awk '{print $1}' | head -n1)
+        SINCE=""
+        if [ -n "$REMOTE_SHA" ] && [ "$REMOTE_SHA" = "$LOCAL_SHA" ]; then
+          echo "Tag $CI_COMMIT_TAG already mirrored to GitHub at $REMOTE_SHA, skipping"
+        else
+          SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          git push -f github "$CI_COMMIT_TAG"
+        fi
+        if echo "$CI_COMMIT_TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+'; then
+          SHA=$(git rev-parse "$CI_COMMIT_TAG^{commit}")
+          RUN_ID=$(bash scripts/watch-github-run.sh find --sha "$SHA" --event push ${SINCE:+--since "$SINCE"} || true)
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(bash scripts/watch-github-run.sh find --sha "$SHA" --event push --branch "$CI_COMMIT_TAG" ${SINCE:+--since "$SINCE"} || true)
+          fi
+          if [ -z "$RUN_ID" ]; then
+            echo "No GitHub run found for tag $CI_COMMIT_TAG" >&2
+            exit 1
+          fi
+          bash scripts/watch-github-run.sh "$RUN_ID"
+        fi
+      else
+        SHA=$(git rev-parse HEAD)
+        REMOTE_MAIN=$(git ls-remote github refs/heads/main | awk '{print $1}')
+        SINCE=""
+        if [ "$REMOTE_MAIN" != "$SHA" ]; then
+          SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+        fi
+        git push github HEAD:refs/heads/main
+        RUN_ID=$(bash scripts/watch-github-run.sh find --sha "$SHA" --event push --branch main ${SINCE:+--since "$SINCE"} || true)
+        if [ -z "$RUN_ID" ]; then
+          echo "No GitHub run found for pushed commit $SHA" >&2
+          exit 1
+        fi
+        bash scripts/watch-github-run.sh "$RUN_ID"
+      fi
+
+github-dispatch:
+  tags: [linux-truenas]
+  stage: sync
+  <<: *github-common
+  timeout: 3h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+  before_script:
+    - apk add --no-cache bash curl jq git github-cli openssh-client
+    - sh scripts/setup-ssh-key.sh GITHUB_SSH_PRIVATE_KEY github.com
+  script:
+    - bash scripts/trigger-github-build.sh main true false
+
+github-mr-build:
+  tags: [linux-truenas]
+  stage: sync
+  <<: *github-common
+  timeout: 3h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  before_script:
+    - apk add --no-cache bash curl jq git github-cli openssh-client
+    - sh scripts/setup-ssh-key.sh GITHUB_SSH_PRIVATE_KEY github.com
+  script:
+    - bash scripts/trigger-github-build.sh "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" true false "$CI_COMMIT_SHA"
+
+auto-release:
+  stage: release
+  tags: [linux-truenas]
+  image: alpine:3.19
+  resource_group: auto-release
+  timeout: 30m
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs: [github-sync]
+  variables:
+    COCOGITTO_VERSION: "7.0.0"
+  before_script:
+    - apk add --no-cache bash curl git
+    - curl -fsSL --retry 3 -o /tmp/cog.tar.gz "https://github.com/cocogitto/cocogitto/releases/download/${COCOGITTO_VERSION}/cocogitto-${COCOGITTO_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+    - mkdir -p /tmp/cog && tar -xzf /tmp/cog.tar.gz -C /tmp/cog
+    - install -m 755 /tmp/cog/x86_64-unknown-linux-musl/cog /usr/local/bin/cog
+    - git config user.name "GitLab CI"
+    - git config user.email "ci@gitlab.com"
+    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+  script:
+    - bash scripts/auto-release.sh
+
+github-release-sync:
+  stage: release
+  tags: [linux-truenas]
+  image: alpine:3.19
+  resource_group: release-sync
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+  variables:
+    GLAB_ENABLE_CI_AUTOLOGIN: "true"
+    GLAB_VERSION: "1.113.0"
+  before_script:
+    - apk add --no-cache bash curl jq git github-cli openssh-client
+    - apk add --no-cache python3
+    - bash scripts/install-glab.sh
+    - sh scripts/setup-ssh-key.sh GITLAB_RELEASE_SSH_KEY gitlab.com
+  script:
+    - bash scripts/sync-from-github.sh
+
+pages:
+  stage: deploy
+  tags: [linux-truenas]
+  image: $BASE_IMAGE
+  resource_group: pages
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  needs: [github-sync]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl unzip xz-utils libglu1-mesa ostree jq openssh-client python3
+    - curl -fsSL --retry 3 -o /tmp/flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.7-stable.tar.xz"
+    - mkdir -p /opt && tar -xf /tmp/flutter.tar.xz -C /opt
+    - export PATH="/opt/flutter/bin:$PATH"
+    - git config --global --add safe.directory /opt/flutter
+    - flutter config --no-analytics
+    - flutter precache --web
+    - bash scripts/install-glab.sh
+    - mkdir -p landing/assets/screenshots
+    - cp test/goldens/app_shell.png landing/assets/screenshots/app_shell.png
+    - cp test/goldens/browse.png landing/assets/screenshots/browse.png
+    - cp test/goldens/mod_detail.png landing/assets/screenshots/mod_detail.png
+  script:
+    - export PATH="/opt/flutter/bin:$PATH"
+    - mkdir -p public/flatpak
+    - cp flatpak/key.gpg public/flatpak/key.gpg
+    - |
+      LATEST=$(glab api "projects/$CI_PROJECT_ID/releases?per_page=1" 2>/dev/null | jq -r '.[0].tag_name // empty')
+      if [ -n "$LATEST" ]; then
+        ostree --repo=public/flatpak init --mode=archive-z2 2>/dev/null || true
+        glab api "projects/$CI_PROJECT_ID/releases/$LATEST" | jq -r '.assets.links[] | select(.name | test("boneloader-.*-flatpak-.*\\.tar\\.gz")) | .name + " " + .url' | while read -r name url; do
+          [ -z "$name" ] && continue
+          a=$(printf '%s' "$name" | sed 's/.*flatpak-\(.*\)\.tar\.gz/\1/')
+          mkdir -p "/tmp/fp/$a"
+          curl -fsSL "$url" | tar -xz -C "/tmp/fp/$a"
+          ostree --repo=public/flatpak pull-local "/tmp/fp/$a" || true
+        done
+        ostree --repo=public/flatpak summary -u 2>/dev/null || true
+      fi
+    - cd landing && flutter pub get && flutter build web --release --base-href "/$CI_PROJECT_NAME/" && cd ..
+    - cp -r landing/build/web/* public/
+    - |
+      mkdir -p public/app
+      cat > public/app/index.html <<'HTML'
+      <!doctype html>
+      <meta charset="utf-8">
+      <title>Boneloader app</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <style>
+        body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+        a { color: #7c5c10; }
+      </style>
+      <h1>Boneloader</h1>
+      <p>Boneloader is a desktop app for Linux and Windows. There is no web
+      version yet; grab a build for your platform instead.</p>
+      <p><a href="../">Back to downloads and screenshots</a></p>
+      HTML
+    - KEY64=$(base64 -w0 flatpak/key.gpg)
+    - |
+      printf '[Flatpak Ref]\nTitle=Boneloader\nName=gitlab.httpanimations.boneloader\nBranch=stable\nUrl=https://httpanimations.gitlab.io/boneloader/flatpak\nSuggestRemoteName=boneloader\nGPGKey=%s\nRuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo\n' "$KEY64" > public/boneloader.flatpakref
+    - ls public
+  artifacts:
+    paths:
+      - public

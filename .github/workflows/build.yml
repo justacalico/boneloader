@@ -1,0 +1,435 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_all:
+        description: 'Build all release targets'
+        type: boolean
+        default: true
+      create_release:
+        description: 'Create a versioned release from this build'
+        type: boolean
+        default: false
+      merge_request_id:
+        description: 'Merge request ID'
+        type: string
+        default: ''
+      merge_request_url:
+        description: 'Merge request URL'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  FLUTTER_VERSION: "3.47.7"
+  COCOGITTO_VERSION: "7.0.0"
+  APP_ID: "gitlab.httpanimations.boneloader"
+  MERGE_REQUEST_ID: ${{ inputs.merge_request_id || '' }}
+  MERGE_REQUEST_URL: ${{ inputs.merge_request_url || '' }}
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    name: Setup build metadata
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      build_number: ${{ steps.meta.outputs.build_number }}
+      build_all: ${{ steps.meta.outputs.build_all }}
+      targets: ${{ steps.meta.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Read version and build metadata
+        id: meta
+        run: |
+          VERSION=$(grep '^version: ' pubspec.yaml | sed 's/^version: //; s/+.*//')
+          BUILD_NUMBER=$(grep '^version: ' pubspec.yaml | sed 's/.*+//')
+          if [ -n "${{ inputs.build_all }}" ]; then
+            BUILD_ALL="${{ inputs.build_all }}"
+          else
+            BUILD_ALL="true"
+          fi
+          if [ "$BUILD_ALL" = "true" ]; then
+            TARGETS='[{"target":"linux","os":"ubuntu-latest","arch":"x86_64"},{"target":"linux-arm64","os":"ubuntu-24.04-arm","arch":"aarch64","flutter":"git"},{"target":"windows","os":"windows-latest"},{"target":"windows-arm64","os":"windows-11-arm","flutter":"git"},{"target":"flatpak","os":"ubuntu-latest"},{"target":"flatpak-arm64","os":"ubuntu-24.04-arm","flutter":"git"},{"target":"web","os":"ubuntu-latest"}]'
+          else
+            TARGETS='[]'
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "build_all=$BUILD_ALL" >> "$GITHUB_OUTPUT"
+          echo "targets=$TARGETS" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install cocogitto
+        run: |
+          curl -fsSL --retry 3 -o /tmp/cog.tar.gz "https://github.com/cocogitto/cocogitto/releases/download/${COCOGITTO_VERSION}/cocogitto-${COCOGITTO_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          mkdir -p /tmp/cog && tar -xzf /tmp/cog.tar.gz -C /tmp/cog
+          sudo install -m 755 /tmp/cog/x86_64-unknown-linux-musl/cog /usr/local/bin/cog
+
+      - name: Check commits
+        if: github.event_name != 'pull_request'
+        run: cog check
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Require 100% line coverage
+        run: |
+          python3 - <<'PY'
+          lf = lh = 0
+          cur = ''
+          missed = []
+          for line in open('coverage/lcov.info'):
+              line = line.strip()
+              if line.startswith('SF:'):
+                  cur = line[3:]
+              elif line.startswith('LF:'):
+                  lf += int(line[3:])
+              elif line.startswith('LH:'):
+                  lh += int(line[3:])
+              elif line.startswith('DA:') and line.endswith(',0'):
+                  missed.append(f'{cur}:{line[3:]}')
+          if lf == 0 or lh != lf:
+              print('\n'.join(missed))
+              raise SystemExit(f'coverage {lh}/{lf}, need 100%')
+          print(f'coverage {lh}/{lf} OK')
+          PY
+
+      - name: Landing analyze and test
+        run: |
+          cd landing
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: [setup, verify]
+    if: ${{ needs.setup.outputs.build_all == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.setup.outputs.targets) }}
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.setup.outputs.version }}
+      BUILD_NUMBER: ${{ needs.setup.outputs.build_number }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        if: matrix.flutter != 'git'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Setup Flutter from source (arm64)
+        if: matrix.flutter == 'git'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ env.FLUTTER_VERSION }}" https://github.com/flutter/flutter.git "$HOME/flutter-sdk"
+          echo "$HOME/flutter-sdk/bin" >> "$GITHUB_PATH"
+          if [ "${{ matrix.target }}" = "linux-arm64" ] || [ "${{ matrix.target }}" = "flatpak-arm64" ]; then
+            "$HOME/flutter-sdk/bin/flutter" precache --linux
+          else
+            "$HOME/flutter-sdk/bin/flutter" precache --windows
+          fi
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.target, 'linux')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev zip dpkg-dev rpm curl unzip
+
+      - name: Pub get
+        shell: bash
+        run: flutter pub get
+
+      - name: Build Linux
+        if: startsWith(matrix.target, 'linux')
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter config --no-analytics >/dev/null
+          flutter build linux --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          LINUX_ARCH="${{ matrix.arch }}"
+          FLUTTER_ARCH=$([ "$LINUX_ARCH" = "aarch64" ] && echo arm64 || echo x64)
+          BUNDLE="build/linux/${FLUTTER_ARCH}/release/bundle"
+          mkdir -p artifacts
+
+          tar -czf "artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.tar.gz" -C "$BUNDLE" .
+          (cd "$BUNDLE" && zip -qr "$GITHUB_WORKSPACE/artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.zip" .)
+
+          PKGDIR=$(mktemp -d)
+          mkdir -p "$PKGDIR/opt/boneloader" "$PKGDIR/usr/bin" "$PKGDIR/DEBIAN" \
+            "$PKGDIR/usr/share/applications" "$PKGDIR/usr/share/icons/hicolor/256x256/apps"
+          cp -a "$BUNDLE/." "$PKGDIR/opt/boneloader/"
+          ln -sf /opt/boneloader/boneloader "$PKGDIR/usr/bin/boneloader"
+          install -m644 packaging/linux/boneloader.desktop "$PKGDIR/usr/share/applications/${{ env.APP_ID }}.desktop"
+          install -m644 packaging/linux/boneloader.png "$PKGDIR/usr/share/icons/hicolor/256x256/apps/${{ env.APP_ID }}.png"
+          DEB_ARCH=$([ "$LINUX_ARCH" = "aarch64" ] && echo arm64 || echo amd64)
+          cat > "$PKGDIR/DEBIAN/control" <<CONTROL
+          Package: boneloader
+          Version: ${VERSION}
+          Architecture: ${DEB_ARCH}
+          Maintainer: Boneloader CI <ci@gitlab.com>
+          Section: games
+          Priority: optional
+          Description: Browse and download Bonelab mods from mod.io
+          CONTROL
+          dpkg-deb --build "$PKGDIR" "artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.deb"
+
+          bash scripts/build-rpm.sh "$BUNDLE" "$VERSION" "$LINUX_ARCH" "artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.rpm" "$BUILD_NUMBER"
+
+          APPIMAGE_TOOL_ARCH=$([ "$LINUX_ARCH" = "aarch64" ] && echo aarch64 || echo x86_64)
+          curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${APPIMAGE_TOOL_ARCH}.AppImage"
+          chmod +x /tmp/appimagetool
+          APPDIR=$(mktemp -d)
+          mkdir -p "$APPDIR/usr/lib/boneloader" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+          cp -a "$BUNDLE/." "$APPDIR/usr/lib/boneloader/"
+          cat > "$APPDIR/AppRun" <<'RUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="$HERE/usr/lib/boneloader/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec "$HERE/usr/lib/boneloader/boneloader" "$@"
+          RUN
+          chmod +x "$APPDIR/AppRun"
+          install -m644 packaging/linux/boneloader.desktop "$APPDIR/${{ env.APP_ID }}.desktop"
+          sed -i 's|Exec=boneloader|Exec=usr/lib/boneloader/boneloader|' "$APPDIR/${{ env.APP_ID }}.desktop"
+          install -m644 packaging/linux/boneloader.png "$APPDIR/${{ env.APP_ID }}.png"
+          install -m644 packaging/linux/boneloader.desktop "$APPDIR/usr/share/applications/${{ env.APP_ID }}.desktop"
+          install -m644 packaging/linux/boneloader.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/${{ env.APP_ID }}.png"
+          ARCH=$APPIMAGE_TOOL_ARCH /tmp/appimagetool --appimage-extract-and-run "$APPDIR" "artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.AppImage" || \
+          ARCH=$APPIMAGE_TOOL_ARCH /tmp/appimagetool "$APPDIR" "artifacts/boneloader-${VERSION}-linux-${LINUX_ARCH}.AppImage"
+          ls -la artifacts/
+
+      - name: Install Inno Setup
+        if: startsWith(matrix.target, 'windows')
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v iscc >/dev/null 2>&1 \
+            || [ -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] \
+            || [ -f "/c/Program Files/Inno Setup 6/ISCC.exe" ]; then
+            echo "Inno Setup already installed"
+          else
+            choco install innosetup -y --no-progress
+          fi
+
+      - name: Build Windows package
+        if: startsWith(matrix.target, 'windows')
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARTIFACTS_DIR="$GITHUB_WORKSPACE/artifacts"
+          mkdir -p "$ARTIFACTS_DIR"
+          flutter config --no-analytics >/dev/null
+          flutter pub get
+          flutter config --enable-windows-desktop
+          flutter build windows --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          if [ "${{ matrix.target }}" = "windows-arm64" ]; then
+            WIN_ARCH=arm64
+            OUT_ARCH=arm64
+          else
+            WIN_ARCH=x64
+            OUT_ARCH=x86_64
+          fi
+          RELEASE_DIR="build/windows/$WIN_ARCH/runner/Release"
+          if [ ! -d "$RELEASE_DIR" ]; then
+            echo "Expected Windows build output at $RELEASE_DIR is missing" >&2
+            exit 1
+          fi
+          powershell -NoProfile -Command \
+            "Compress-Archive -Path '$(cygpath -w "$RELEASE_DIR")\\*' -DestinationPath '$(cygpath -w "$ARTIFACTS_DIR/boneloader-windows-$OUT_ARCH.zip")' -Force"
+          scripts/build-windows-installer.sh "$RELEASE_DIR" "$VERSION" "$OUT_ARCH" \
+            "$ARTIFACTS_DIR/boneloader-windows-$OUT_ARCH-setup.exe"
+
+      - name: Install Flatpak tooling
+        if: startsWith(matrix.target, 'flatpak')
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+
+      - name: Build Flatpak repo
+        if: startsWith(matrix.target, 'flatpak')
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts .gpg
+          chmod 700 .gpg
+          printf '%s' "$FLATPAK_GPG_KEY" | base64 -d | gpg --batch --homedir .gpg --import
+          KEYID=$(gpg --batch --homedir .gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          flutter config --no-analytics >/dev/null
+          flutter build linux --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          if [ "${{ matrix.target }}" = "flatpak-arm64" ]; then FP_ARCH=aarch64; OUT_ARCH=arm64; LINUX_ARCH=arm64; else FP_ARCH=x86_64; OUT_ARCH=x86_64; LINUX_ARCH=x64; fi
+          mkdir -p flatpak-stage
+          cp -r "build/linux/$LINUX_ARCH/release/bundle" flatpak-stage/bundle
+          flatpak-builder --force-clean --arch="$FP_ARCH" --repo=flatpak-repo-out build-flatpak packaging/flatpak/gitlab.httpanimations.boneloader.yml
+          flatpak build-update-repo --gpg-sign="$KEYID" --gpg-homedir="$GITHUB_WORKSPACE/.gpg" flatpak-repo-out
+          tar -czf "artifacts/boneloader-${VERSION}-flatpak-${OUT_ARCH}.tar.gz" -C flatpak-repo-out .
+
+      - name: Build web package
+        if: matrix.target == 'web'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          flutter config --no-analytics >/dev/null
+          cd landing
+          flutter pub get
+          flutter build web --release --build-name="$VERSION" --build-number="$BUILD_NUMBER" --base-href /boneloader/app/
+          cd ..
+          tar -czf artifacts/boneloader-web.tar.gz -C landing/build/web .
+          (cd landing/build/web && zip -r "$GITHUB_WORKSPACE/artifacts/boneloader-web.zip" . >/dev/null)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 400
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [setup, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.setup.outputs.build_all == 'true' && inputs.merge_request_id == '' && ((github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.create_release == true || inputs.create_release == 'true')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))) }}
+    permissions:
+      contents: write
+    concurrency:
+      group: release-ops
+      cancel-in-progress: false
+    outputs:
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "release_tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_tag=v${{ needs.setup.outputs.version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create tag for dispatch releases
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          TAG="${{ steps.meta.outputs.release_tag }}"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git tag -f "$TAG"
+          git push -f origin "refs/tags/$TAG"
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f -name 'boneloader*' -exec cp {} release-assets/ \;
+          TAG="${{ steps.meta.outputs.release_tag }}"
+          git archive --format=tar.gz -o "release-assets/boneloader-${TAG}-source.tar.gz" "$TAG" || true
+          git archive --format=zip -o "release-assets/boneloader-${TAG}-source.zip" "$TAG" || true
+          ls -la release-assets/
+
+      - name: Checksums
+        run: |
+          cd release-assets
+          sha256sum * | tee ../SHA256SUMS.txt
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: Boneloader ${{ steps.meta.outputs.release_tag }}
+          generate_release_notes: true
+          prerelease: false
+          fail_on_unmatched_files: false
+
+      - name: Upload release assets
+        run: |
+          RELEASE_TAG="${{ steps.meta.outputs.release_tag }}"
+          for file in release-assets/* SHA256SUMS.txt; do
+            for attempt in 1 2 3; do
+              if gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" "$file" --clobber; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Failed to upload $file" >&2
+                exit 1
+              fi
+              sleep 10
+            done
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+
+  gitlab-sync:
+    name: Sync release to GitLab
+    runs-on: ubuntu-latest
+    needs: [release]
+    if: always() && needs.release.result == 'success'
+    steps:
+      - name: Trigger GitLab release-sync pipeline
+        run: |
+          curl -fsS --request POST \
+            --form "token=${{ secrets.GITLAB_TRIGGER_TOKEN }}" \
+            --form "ref=main" \
+            --form "variables[RELEASE_TAG]=${{ needs.release.outputs.release_tag }}" \
+            "https://gitlab.com/api/v4/projects/${{ secrets.GITLAB_PROJECT_ID }}/trigger/pipeline"
