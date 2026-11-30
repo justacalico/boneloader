@@ -59,7 +59,7 @@ jobs:
         id: meta
         run: |
           VERSION=$(grep '^version: ' pubspec.yaml | sed 's/^version: //; s/+.*//')
-          BUILD_NUMBER=$(grep '^version: ' pubspec.yaml | sed 's/.*+//')
+          BUILD_NUMBER=$(grep '^version: ' pubspec.yaml | sed -n 's/.*+\([0-9]\+\)$/\1/p'); BUILD_NUMBER=${BUILD_NUMBER:-1}
           if [ -n "${{ inputs.build_all }}" ]; then
             BUILD_ALL="${{ inputs.build_all }}"
           else
