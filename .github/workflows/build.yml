@@ -227,6 +227,7 @@ jobs:
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${APPIMAGE_TOOL_ARCH}.AppImage"
           chmod +x /tmp/appimagetool
           APPDIR=$(mktemp -d)
+          chmod a+rX "$APPDIR"
           mkdir -p "$APPDIR/usr/lib/boneloader" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
           cp -a "$BUNDLE/." "$APPDIR/usr/lib/boneloader/"
           cat > "$APPDIR/AppRun" <<'RUN'
@@ -310,7 +311,7 @@ jobs:
           if [ "${{ matrix.target }}" = "flatpak-arm64" ]; then FP_ARCH=aarch64; OUT_ARCH=arm64; LINUX_ARCH=arm64; else FP_ARCH=x86_64; OUT_ARCH=x86_64; LINUX_ARCH=x64; fi
           mkdir -p flatpak-stage
           cp -r "build/linux/$LINUX_ARCH/release/bundle" flatpak-stage/bundle
-          flatpak-builder --force-clean --arch="$FP_ARCH" --repo=flatpak-repo-out build-flatpak packaging/flatpak/gitlab.httpanimations.boneloader.yml
+          flatpak-builder --force-clean --arch="$FP_ARCH" --repo=flatpak-repo-out build-flatpak flatpak/gitlab.httpanimations.boneloader.yml
           flatpak build-update-repo --gpg-sign="$KEYID" --gpg-homedir="$GITHUB_WORKSPACE/.gpg" flatpak-repo-out
           tar -czf "artifacts/boneloader-${VERSION}-flatpak-${OUT_ARCH}.tar.gz" -C flatpak-repo-out .
 
