@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v0.0.2 - 2026-11-30
+#### Bug Fixes
+- 构建号解析兜底 - (1f47653) - HttpAnimations
+- 版本脚本保留构建号 - (b5e218c) - HttpAnimations
+
+- - -
+
 ## v0.0.1 - 2026-11-30
 #### Bug Fixes
 - flatpak 图标缩至 256px - (56796b4) - HttpAnimations
