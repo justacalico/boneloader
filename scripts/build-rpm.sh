@@ -57,7 +57,7 @@ URL: https://gitlab.com/HttpAnimations/boneloader
 %global __requires_exclude %{requires_exclude}
 
 %description
-A privacy-friendly YouTube client for desktop and mobile.
+Bonelab mod.io mod browser and downloader.
 
 %install
 mkdir -p %{buildroot}/opt/boneloader %{buildroot}/usr/bin
