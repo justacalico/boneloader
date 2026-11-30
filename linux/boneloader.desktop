@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Boneloader
+Comment=Native mod.io mod downloader for BONELAB
+Exec=boneloader
+Icon=boneloader
+Categories=Game;
+StartupWMClass=gitlab.httpanimations.boneloader
