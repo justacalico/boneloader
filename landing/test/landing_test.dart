@@ -25,10 +25,13 @@ void main() {
   });
 
   test('ReleasesService parses releases', () async {
-    final client = MockClient((_) async => http.Response(
+    final client = MockClient(
+      (_) async => http.Response(
         '[{"tag_name":"v1.0.0","name":"v1.0.0","released_at":"2026-01-01T00:00:00Z",'
         '"assets":{"links":[{"name":"app.zip","url":"https://x/zip"}]}}]',
-        200));
+        200,
+      ),
+    );
     final releases = await ReleasesService(client).fetch();
     expect(releases.single.tag, 'v1.0.0');
     expect(releases.single.assets.single.name, 'app.zip');

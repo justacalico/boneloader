@@ -33,8 +33,11 @@ class ReleasesService {
   ReleasesService([http.Client? client]) : _client = client ?? http.Client();
 
   Future<List<Release>> fetch() async {
-    final response = await _client.get(Uri.parse(
-        'https://gitlab.com/api/v4/projects/$project/releases?per_page=20'));
+    final response = await _client.get(
+      Uri.parse(
+        'https://gitlab.com/api/v4/projects/$project/releases?per_page=20',
+      ),
+    );
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }

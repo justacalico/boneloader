@@ -31,25 +31,28 @@ void main() {
     test('installs a single-root zip into mods dir', () async {
       final modsDir = await Directory.systemTemp.createTemp('mods');
       addTearDown(() => modsDir.delete(recursive: true));
-      final zip = makeZip({
-        'author.Mod/file.txt': utf8.encode('data'),
-      });
-      final installer = ModInstaller(MockClient(
-          (req) async => http.Response.bytes(zip, 200)));
+      final zip = makeZip({'author.Mod/file.txt': utf8.encode('data')});
+      final installer = ModInstaller(
+        MockClient((req) async => http.Response.bytes(zip, 200)),
+      );
       final progress = <int>[];
       var extracting = false;
-      final dest = await installer.install(makeMod(), modsDir.path,
-          onProgress: (r, t) => progress.add(r),
-          onExtracting: () => extracting = true);
+      final dest = await installer.install(
+        makeMod(),
+        modsDir.path,
+        onProgress: (r, t) => progress.add(r),
+        onExtracting: () => extracting = true,
+      );
       expect(extracting, isTrue);
       expect(progress, isNotEmpty);
       expect(dest, '${modsDir.path}/author.Mod');
       expect(
-          await File('${modsDir.path}/author.Mod/file.txt').readAsString(),
-          'data');
-      final manifest =
-          jsonDecode(await File('$dest/.boneloader.json').readAsString())
-              as Map<String, dynamic>;
+        await File('${modsDir.path}/author.Mod/file.txt').readAsString(),
+        'data',
+      );
+      final manifest = jsonDecode(
+        await File('$dest/.boneloader.json').readAsString(),
+      ) as Map<String, dynamic>;
       expect(manifest['mod_id'], 101);
       expect(manifest['modfile_id'], 555);
       expect(manifest['md5'], 'abc123');
@@ -62,13 +65,17 @@ void main() {
         'a.txt': [1],
         'sub/b.txt': [2],
       });
-      final installer = ModInstaller(MockClient(
-          (req) async => http.Response.bytes(zip, 200)));
+      final installer = ModInstaller(
+        MockClient((req) async => http.Response.bytes(zip, 200)),
+      );
       final dest = await installer.install(makeMod(), modsDir.path);
       expect(dest, endsWith('author1.Cool Map'));
       expect(await File('$dest/a.txt').exists(), isTrue);
-      expect(await File('${modsDir.path}/author1.Cool Map/.boneloader.json')
-          .exists(), isTrue);
+      expect(
+        await File('${modsDir.path}/author1.Cool Map/.boneloader.json')
+            .exists(),
+        isTrue,
+      );
     });
 
     test('skips traversal entries', () async {
@@ -78,30 +85,36 @@ void main() {
         '../evil.txt': [1],
         'root/ok.txt': [2],
       });
-      final installer = ModInstaller(MockClient(
-          (req) async => http.Response.bytes(zip, 200)));
+      final installer = ModInstaller(
+        MockClient((req) async => http.Response.bytes(zip, 200)),
+      );
       await installer.install(makeMod(), modsDir.path);
       expect(await File('${modsDir.path}/../evil.txt').exists(), isFalse);
     });
 
     test('throws when the mod has no file', () {
-      final installer =
-          ModInstaller(MockClient((req) async => http.Response('', 200)));
+      final installer = ModInstaller(
+        MockClient((req) async => http.Response('', 200)),
+      );
       final mod = ModioMod.fromJson(modJson(withFile: false));
       expect(() => installer.install(mod, '/tmp/x'), throwsStateError);
     });
 
     test('throws HttpException on a failed download', () {
       final installer = ModInstaller(
-          MockClient((req) async => http.Response('no', 500)));
-      expect(() => installer.install(makeMod(), '/tmp/x'),
-          throwsA(isA<HttpException>()));
+        MockClient((req) async => http.Response('no', 500)),
+      );
+      expect(
+        () => installer.install(makeMod(), '/tmp/x'),
+        throwsA(isA<HttpException>()),
+      );
     });
 
     test('uninstall deletes the folder', () async {
       final dir = await Directory.systemTemp.createTemp('todelete');
       final installer = ModInstaller(
-          MockClient((req) async => http.Response('', 200)));
+        MockClient((req) async => http.Response('', 200)),
+      );
       final mod = (InstalledMod.read(dir))!;
       await installer.uninstall(mod);
       expect(await dir.exists(), isFalse);
@@ -114,8 +127,7 @@ void main() {
       addTearDown(() => root.delete(recursive: true));
       final modsPath =
           '${root.path}/steamapps/compatdata/1592190/pfx/drive_c/users/steamuser/AppData/LocalLow/Stress Level Zero/BONELAB/Mods';
-      await Directory(
-              '${root.path}/steamapps/common/BONELAB')
+      await Directory('${root.path}/steamapps/common/BONELAB')
           .create(recursive: true);
       await Directory(modsPath).create(recursive: true);
       final locator = BonelabLocator(steamRoots: [root.path]);
@@ -149,7 +161,9 @@ void main() {
 
     test('windows candidate uses USERPROFILE', () async {
       const locator = BonelabLocator(
-          windowsOverride: true, userProfile: 'C:\\Users\\cal');
+        windowsOverride: true,
+        userProfile: 'C:\\Users\\cal',
+      );
       final candidates = await locator.findCandidates();
       expect(candidates.single, contains('AppData'));
       expect(candidates.single, contains('LocalLow'));
@@ -179,17 +193,20 @@ void main() {
 
   group('VersionChecker', () {
     test('picks the highest semver tag', () async {
-      final checker = VersionChecker(MockClient((req) async {
-        expect(req.url.path, contains('HttpAnimations%2Fboneloader'));
-        return http.Response(
+      final checker = VersionChecker(
+        MockClient((req) async {
+          expect(req.url.path, contains('HttpAnimations%2Fboneloader'));
+          return http.Response(
             jsonEncode([
               {'tag_name': 'v1.0.0'},
               {'tag_name': 'v1.4.0'},
               {'tag_name': 'notsemver'},
               {'tag_name': 'v1.2.0'},
             ]),
-            200);
-      }));
+            200,
+          );
+        }),
+      );
       final update = (await checker.latestRelease())!;
       expect(update.tag, 'v1.4.0');
       expect(update.version, const Version(1, 4, 0));
@@ -199,17 +216,25 @@ void main() {
 
     test('paginates until a short page', () async {
       var pages = 0;
-      final checker = VersionChecker(MockClient((req) async {
-        pages++;
-        final page = req.url.queryParameters['page'];
-        return http.Response(
-            jsonEncode(page == '1'
-                ? [for (var i = 0; i < 100; i++) {'tag_name': 'v0.0.${i + 1}'}]
-                : [
-                    {'tag_name': 'v0.1.0'}
-                  ]),
-            200);
-      }));
+      final checker = VersionChecker(
+        MockClient((req) async {
+          pages++;
+          final page = req.url.queryParameters['page'];
+          return http.Response(
+            jsonEncode(
+              page == '1'
+                  ? [
+                      for (var i = 0; i < 100; i++)
+                        {'tag_name': 'v0.0.${i + 1}'},
+                    ]
+                  : [
+                      {'tag_name': 'v0.1.0'},
+                    ],
+            ),
+            200,
+          );
+        }),
+      );
       final update = (await checker.latestRelease())!;
       expect(update.version, const Version(0, 1, 0));
       expect(pages, 2);
@@ -217,27 +242,41 @@ void main() {
 
     test('returns null when there are no releases', () async {
       final checker = VersionChecker(
-          MockClient((req) async => http.Response('[]', 200)));
+        MockClient((req) async => http.Response('[]', 200)),
+      );
       expect(await checker.latestRelease(), isNull);
     });
 
     test('check reports each outcome', () async {
       final none = VersionChecker(
-          MockClient((req) async => http.Response('[]', 200)));
-      expect(await none.check(const Version(1, 0, 0)),
-          UpdateCheckResult.upToDate);
+        MockClient((req) async => http.Response('[]', 200)),
+      );
+      expect(
+        await none.check(const Version(1, 0, 0)),
+        UpdateCheckResult.upToDate,
+      );
 
-      final newer = VersionChecker(MockClient(
-          (req) async => http.Response('[{"tag_name":"v2.0.0"}]', 200)));
-      expect(await newer.check(const Version(1, 0, 0)),
-          UpdateCheckResult.updateAvailable);
-      expect(await newer.check(const Version(9, 0, 0)),
-          UpdateCheckResult.upToDate);
+      final newer = VersionChecker(
+        MockClient(
+          (req) async => http.Response('[{"tag_name":"v2.0.0"}]', 200),
+        ),
+      );
+      expect(
+        await newer.check(const Version(1, 0, 0)),
+        UpdateCheckResult.updateAvailable,
+      );
+      expect(
+        await newer.check(const Version(9, 0, 0)),
+        UpdateCheckResult.upToDate,
+      );
 
       final broken = VersionChecker(
-          MockClient((req) async => http.Response('err', 500)));
-      expect(await broken.check(const Version(1, 0, 0)),
-          UpdateCheckResult.failed);
+        MockClient((req) async => http.Response('err', 500)),
+      );
+      expect(
+        await broken.check(const Version(1, 0, 0)),
+        UpdateCheckResult.failed,
+      );
     });
   });
 

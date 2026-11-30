@@ -33,22 +33,26 @@ class AppShell extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     return Scaffold(
       drawer: wide ? null : Drawer(child: _DrawerContent(nav: nav)),
-      body: Column(children: [
-        if (topBar) TopBar(window: window),
-        Expanded(
-          child: Row(children: [
-            if (wide) SideBar(selected: nav.page, onSelect: nav.goTo),
-            if (!wide)
-              Builder(
-                builder: (context) => IconButton(
-                  icon: const Icon(Icons.menu),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
-              ),
-            Expanded(child: _content(nav)),
-          ]),
-        ),
-      ]),
+      body: Column(
+        children: [
+          if (topBar) TopBar(window: window),
+          Expanded(
+            child: Row(
+              children: [
+                if (wide) SideBar(selected: nav.page, onSelect: nav.goTo),
+                if (!wide)
+                  Builder(
+                    builder: (context) => IconButton(
+                      icon: const Icon(Icons.menu),
+                      onPressed: () => Scaffold.of(context).openDrawer(),
+                    ),
+                  ),
+                Expanded(child: _content(nav)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -72,12 +76,11 @@ class _DrawerContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final page in AppPage.values)
-            _DrawerRow(page: page, nav: nav),
-        ],
-      );
+    padding: EdgeInsets.zero,
+    children: [
+      for (final page in AppPage.values) _DrawerRow(page: page, nav: nav),
+    ],
+  );
 }
 
 class _DrawerRow extends StatelessWidget {
@@ -109,7 +112,12 @@ class _DrawerRow extends StatelessWidget {
 
   (String, String, String, String, String) _labels(BuildContext context) {
     final l = context.l10n;
-    return (l.navBrowse, l.navLibrary, l.navSubscriptions, l.navDownloads,
-        l.navSettings);
+    return (
+      l.navBrowse,
+      l.navLibrary,
+      l.navSubscriptions,
+      l.navDownloads,
+      l.navSettings,
+    );
   }
 }

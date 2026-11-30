@@ -25,8 +25,8 @@ class ModInstaller {
       throw StateError('mod ${mod.id} has no downloadable file');
     }
     final tmp = await File(
-            '${Directory.systemTemp.path}/boneloader-${mod.id}-${file.id}.zip')
-        .create(recursive: true);
+      '${Directory.systemTemp.path}/boneloader-${mod.id}-${file.id}.zip',
+    ).create(recursive: true);
     try {
       await _download(url, tmp, file.filesize, onProgress);
       onExtracting?.call();
@@ -48,8 +48,12 @@ class ModInstaller {
       for (final e in archive.files) {
         await _writeEntry(e, dest);
       }
-      await _writeManifest(Directory(dest).parent.path, mod, file,
-          mod.expectedFolderName);
+      await _writeManifest(
+        Directory(dest).parent.path,
+        mod,
+        file,
+        mod.expectedFolderName,
+      );
       return dest;
     } finally {
       if (await tmp.exists()) await tmp.delete();
@@ -69,23 +73,38 @@ class ModInstaller {
   }
 
   Future<void> _writeManifest(
-      String modsDir, ModioMod mod, ModioFile file, String folderName) async {
-    final manifest = File(p.join(modsDir, folderName, InstalledMod.manifestName));
+    String modsDir,
+    ModioMod mod,
+    ModioFile file,
+    String folderName,
+  ) async {
+    final manifest = File(
+      p.join(modsDir, folderName, InstalledMod.manifestName),
+    );
     await manifest.create(recursive: true);
-    await manifest.writeAsString(jsonEncode({
-      'mod_id': mod.id,
-      'modfile_id': file.id,
-      'md5': file.md5,
-      'installed_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
-    }));
+    await manifest.writeAsString(
+      jsonEncode({
+        'mod_id': mod.id,
+        'modfile_id': file.id,
+        'md5': file.md5,
+        'installed_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      }),
+    );
   }
 
-  Future<void> _download(String url, File dest, int total,
-      void Function(int received, int total)? onProgress) async {
+  Future<void> _download(
+    String url,
+    File dest,
+    int total,
+    void Function(int received, int total)? onProgress,
+  ) async {
     final req = http.Request('GET', Uri.parse(url));
     final res = await _http.send(req);
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw HttpException('download failed: ${res.statusCode}', uri: Uri.parse(url));
+      throw HttpException(
+        'download failed: ${res.statusCode}',
+        uri: Uri.parse(url),
+      );
     }
     final sink = dest.openWrite();
     var received = 0;

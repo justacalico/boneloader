@@ -53,15 +53,15 @@ class SessionStore extends ChangeNotifier {
       _run(() => _api.requestEmailCode(email));
 
   Future<bool> verifyCode(String code) => _run(() async {
-        final res = await _api.exchangeEmailCode(code);
-        await _finishSignIn(res.accessToken);
-        return true;
-      });
+    final res = await _api.exchangeEmailCode(code);
+    await _finishSignIn(res.accessToken);
+    return true;
+  });
 
   Future<bool> signInWithToken(String token) => _run(() async {
-        await _finishSignIn(token.trim());
-        return true;
-      });
+    await _finishSignIn(token.trim());
+    return true;
+  });
 
   Future<void> _finishSignIn(String token) async {
     _api.client.accessToken = token;

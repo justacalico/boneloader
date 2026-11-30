@@ -30,13 +30,16 @@ class ModioApi {
       client.post('/oauth/emailrequest', {'email': email});
 
   Future<EmailAuthResult> exchangeEmailCode(String code) async {
-    final res = await client
-        .post('/oauth/emailexchange', {'security_code': code});
+    final res = await client.post('/oauth/emailexchange', {
+      'security_code': code,
+    });
     final m = res as Map<String, dynamic>;
     return EmailAuthResult(
       m['access_token'] as String,
       m['date_expires'] is int
-          ? DateTime.fromMillisecondsSinceEpoch((m['date_expires'] as int) * 1000)
+          ? DateTime.fromMillisecondsSinceEpoch(
+              (m['date_expires'] as int) * 1000,
+            )
           : null,
     );
   }
@@ -61,11 +64,15 @@ class ModioApi {
     return _mods(res);
   }
 
-  Future<ModioMod> getMod(int id) async =>
-      ModioMod.fromJson(await client.get('/$_game/mods/$id') as Map<String, dynamic>);
+  Future<ModioMod> getMod(int id) async => ModioMod.fromJson(
+    await client.get('/$_game/mods/$id') as Map<String, dynamic>,
+  );
 
-  Future<ModioPage<ModioComment>> getComments(int modId,
-      {int limit = 20, int offset = 0}) async {
+  Future<ModioPage<ModioComment>> getComments(
+    int modId, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final res = await client.get('/$_game/mods/$modId/comments', {
       '_limit': '$limit',
       '_offset': '$offset',
@@ -80,8 +87,11 @@ class ModioApi {
     );
   }
 
-  Future<ModioComment> addComment(int modId, String content,
-      {int? replyId}) async {
+  Future<ModioComment> addComment(
+    int modId,
+    String content, {
+    int? replyId,
+  }) async {
     final res = await client.post('/$_game/mods/$modId/comments', {
       'content': content,
       if (replyId != null && replyId > 0) 'reply_id': '$replyId',
@@ -90,30 +100,38 @@ class ModioApi {
   }
 
   Future<ModioComment> updateComment(
-      int modId, int commentId, String content) async {
-    final res = await client
-        .put('/$_game/mods/$modId/comments/$commentId', {'content': content});
+    int modId,
+    int commentId,
+    String content,
+  ) async {
+    final res = await client.put('/$_game/mods/$modId/comments/$commentId', {
+      'content': content,
+    });
     return ModioComment.fromJson(res as Map<String, dynamic>);
   }
 
   Future<void> deleteComment(int modId, int commentId) =>
       client.delete('/$_game/mods/$modId/comments/$commentId');
 
-  Future<void> rateComment(int modId, int commentId, int karma) =>
-      client.post('/$_game/mods/$modId/comments/$commentId/karma',
-          {'karma': '$karma'});
+  Future<void> rateComment(int modId, int commentId, int karma) => client.post(
+    '/$_game/mods/$modId/comments/$commentId/karma',
+    {'karma': '$karma'},
+  );
 
   Future<void> rateMod(int modId, int rating) =>
       client.post('/$_game/mods/$modId/ratings', {'rating': '$rating'});
 
   Future<ModioMod> subscribe(int modId) async => ModioMod.fromJson(
-      await client.post('/$_game/mods/$modId/subscribe') as Map<String, dynamic>);
+    await client.post('/$_game/mods/$modId/subscribe') as Map<String, dynamic>,
+  );
 
   Future<void> unsubscribe(int modId) =>
       client.delete('/$_game/mods/$modId/subscribe');
 
-  Future<ModioPage<ModioMod>> getSubscriptions(
-      {int limit = 50, int offset = 0}) async {
+  Future<ModioPage<ModioMod>> getSubscriptions({
+    int limit = 50,
+    int offset = 0,
+  }) async {
     final res = await client.get('/me/subscribed', {
       'game_id': '${ModioClient.gameId}',
       '_limit': '$limit',
@@ -154,11 +172,11 @@ class ModioApi {
   }
 
   ModioPage<ModioMod> _mods(Map<String, dynamic> res) => ModioPage(
-        data: [
-          for (final m in res['data'] as List? ?? const [])
-            ModioMod.fromJson(m as Map<String, dynamic>),
-        ],
-        count: res['result_count'] as int? ?? 0,
-        total: res['result_total'] as int? ?? 0,
-      );
+    data: [
+      for (final m in res['data'] as List? ?? const [])
+        ModioMod.fromJson(m as Map<String, dynamic>),
+    ],
+    count: res['result_count'] as int? ?? 0,
+    total: res['result_total'] as int? ?? 0,
+  );
 }

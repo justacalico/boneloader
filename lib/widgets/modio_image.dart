@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 class ModioImage extends StatelessWidget {
-  const ModioImage({super.key, this.url, this.fit = BoxFit.cover, this.iconSize = 32});
+  const ModioImage({
+    super.key,
+    this.url,
+    this.fit = BoxFit.cover,
+    this.iconSize = 32,
+  });
 
   final String? url;
   final BoxFit fit;
@@ -28,11 +33,13 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Center(
-          child: Icon(Icons.extension,
-              size: iconSize,
-              color: Theme.of(context).colorScheme.outline),
-        ),
-      );
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: Center(
+      child: Icon(
+        Icons.extension,
+        size: iconSize,
+        color: Theme.of(context).colorScheme.outline,
+      ),
+    ),
+  );
 }

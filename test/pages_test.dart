@@ -37,8 +37,10 @@ void main() {
 
     testWidgets('shows the error state and retries', (t) async {
       var fail = true;
-      final client = MockClient((req) async =>
-          http.Response(fail ? '{}' : jsonFor(req), fail ? 500 : 200));
+      final client = MockClient(
+        (req) async =>
+            http.Response(fail ? '{}' : jsonFor(req), fail ? 500 : 200),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       await t.pumpWidget(bed.wrap(const Scaffold(body: BrowsePage())));
@@ -51,11 +53,14 @@ void main() {
     });
 
     testWidgets('shows the empty state for no results', (t) async {
-      final client = MockClient((req) async => http.Response(
+      final client = MockClient(
+        (req) async => http.Response(
           req.url.path.contains('taggroups')
               ? '{"data":[]}'
               : '{"data":[],"result_count":0,"result_total":0}',
-          200));
+          200,
+        ),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       await t.pumpWidget(bed.wrap(const Scaffold(body: BrowsePage())));
@@ -100,7 +105,9 @@ void main() {
       await pumpBed(t, const Scaffold(body: BrowsePage()));
       await t.pumpAndSettle();
       await expectLater(
-          find.byType(BrowsePage), matchesGoldenFile('goldens/browse.png'));
+        find.byType(BrowsePage),
+        matchesGoldenFile('goldens/browse.png'),
+      );
     });
   });
 
@@ -114,8 +121,11 @@ void main() {
         return d;
       }))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed =
-          await pumpBed(t, const Scaffold(body: LibraryPage()), modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: LibraryPage()),
+        modsDir: dir.path,
+      );
       await settleIo(t, () => !bed.library.scanning);
       await t.pumpAndSettle();
       expect(find.text('author.Mod'), findsOneWidget);
@@ -134,8 +144,9 @@ void main() {
       await settleIo(t, () => !bed.library.scanning);
       await t.pumpAndSettle();
       expect(
-          await t.runAsync(() => Directory('${dir.path}/author.Mod').exists()),
-          isFalse);
+        await t.runAsync(() => Directory('${dir.path}/author.Mod').exists()),
+        isFalse,
+      );
 
       await t.tap(find.text('Rescan'));
       await settleIo(t, () => !bed.library.scanning);
@@ -144,11 +155,15 @@ void main() {
     });
 
     testWidgets('sync requires sign-in, then enqueues', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed =
-          await pumpBed(t, const Scaffold(body: LibraryPage()), modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: LibraryPage()),
+        modsDir: dir.path,
+      );
       await settleIo(t, () => !bed.library.scanning);
       await t.pumpAndSettle();
       await t.tap(find.text('Sync subscriptions'));
@@ -160,7 +175,10 @@ void main() {
       await t.tap(find.text('Sync subscriptions'));
       await t.pump();
       expect(bed.downloads.tasks, isNotEmpty);
-      await settleIo(t, () => bed.downloads.activeCount == 0 && !bed.library.scanning);
+      await settleIo(
+        t,
+        () => bed.downloads.activeCount == 0 && !bed.library.scanning,
+      );
       await t.pumpAndSettle();
       expect(find.text('Everything is up to date'), findsNothing);
     });
@@ -175,8 +193,7 @@ void main() {
     });
 
     testWidgets('lists subs with a sync banner', (t) async {
-      final bed =
-          await pumpBed(t, const Scaffold(body: SubscriptionsPage()));
+      final bed = await pumpBed(t, const Scaffold(body: SubscriptionsPage()));
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
       expect(find.text('Cool Map'), findsOneWidget);
@@ -184,7 +201,10 @@ void main() {
       await t.tap(find.text('Download all'));
       await t.pump();
       expect(bed.downloads.tasks, isNotEmpty);
-      await settleIo(t, () => bed.downloads.activeCount == 0 && !bed.library.scanning);
+      await settleIo(
+        t,
+        () => bed.downloads.activeCount == 0 && !bed.library.scanning,
+      );
 
       await t.tap(find.text('Refresh'));
       await t.pumpAndSettle();
@@ -198,7 +218,10 @@ void main() {
       await t.tap(find.byIcon(Icons.download).first);
       await t.pump();
       expect(bed.downloads.tasks, isNotEmpty);
-      await settleIo(t, () => bed.downloads.activeCount == 0 && !bed.library.scanning);
+      await settleIo(
+        t,
+        () => bed.downloads.activeCount == 0 && !bed.library.scanning,
+      );
       bed.downloads.clearFinished();
       await t.tap(find.text('Cool Map').first);
       await t.pump();
@@ -210,17 +233,17 @@ void main() {
       final client = MockClient((req) async {
         final subs = req.url.path.contains('/me/subscribed');
         return http.Response(
-            !subs
-                ? jsonFor(req)
-                : mode == 'fail'
-                    ? '{}'
-                    : '{"data":[],"result_count":0,"result_total":0}',
-            subs && mode == 'fail' ? 500 : 200);
+          !subs
+              ? jsonFor(req)
+              : mode == 'fail'
+              ? '{}'
+              : '{"data":[],"result_count":0,"result_total":0}',
+          subs && mode == 'fail' ? 500 : 200,
+        );
       });
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
-      await t.pumpWidget(
-          bed.wrap(const Scaffold(body: SubscriptionsPage())));
+      await t.pumpWidget(bed.wrap(const Scaffold(body: SubscriptionsPage())));
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
       expect(find.text('Something went wrong'), findsOneWidget);
@@ -231,28 +254,36 @@ void main() {
     });
 
     testWidgets('golden', (t) async {
-      final bed =
-          await pumpBed(t, const Scaffold(body: SubscriptionsPage()));
+      final bed = await pumpBed(t, const Scaffold(body: SubscriptionsPage()));
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
-      await expectLater(find.byType(SubscriptionsPage),
-          matchesGoldenFile('goldens/subscriptions.png'));
+      await expectLater(
+        find.byType(SubscriptionsPage),
+        matchesGoldenFile('goldens/subscriptions.png'),
+      );
     });
   });
 
   group('DownloadsPage', () {
     testWidgets('shows tasks then clears finished', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed = await pumpBed(t, const Scaffold(body: DownloadsPage()),
-          modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: DownloadsPage()),
+        modsDir: dir.path,
+      );
       await t.pumpAndSettle();
       expect(find.text('Nothing downloading'), findsOneWidget);
 
       bed.downloads.enqueue(makeMod());
       await t.pump();
-      await settleIo(t, () => bed.downloads.activeCount == 0 && !bed.library.scanning);
+      await settleIo(
+        t,
+        () => bed.downloads.activeCount == 0 && !bed.library.scanning,
+      );
       await t.pumpAndSettle();
       expect(find.text('Cool Map'), findsOneWidget);
       await t.tap(find.text('Clear finished'));
@@ -263,14 +294,14 @@ void main() {
 
   group('SettingsPage', () {
     testWidgets('renders all sections and changes settings', (t) async {
-      final pickedDir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('picked')))!;
+      final pickedDir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('picked'),
+      ))!;
       addTearDown(() => pickedDir.delete(recursive: true));
       final bed = await pumpBed(
-          t,
-          Scaffold(
-              body: SettingsPage(
-                  pickFolder: () async => pickedDir.path)));
+        t,
+        Scaffold(body: SettingsPage(pickFolder: () async => pickedDir.path)),
+      );
       await t.pumpAndSettle();
       expect(find.text('Account'), findsOneWidget);
       expect(find.text('Settings'), findsWidgets);
@@ -314,21 +345,26 @@ void main() {
     testWidgets('golden', (t) async {
       await pumpBed(t, const Scaffold(body: SettingsPage()));
       await t.pumpAndSettle();
-      await expectLater(find.byType(SettingsPage),
-          matchesGoldenFile('goldens/settings.png'));
+      await expectLater(
+        find.byType(SettingsPage),
+        matchesGoldenFile('goldens/settings.png'),
+      );
     });
   });
 
   group('SetupPage', () {
     testWidgets('detects nothing and accepts a manual path', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       final bed = await pumpBed(
-          t,
-          SetupPage(
-              locator: const BonelabLocator(steamRoots: ['/nonexistent']),
-              pickFolder: () async => dir.path));
+        t,
+        SetupPage(
+          locator: const BonelabLocator(steamRoots: ['/nonexistent']),
+          pickFolder: () async => dir.path,
+        ),
+      );
       await settleIo(t, () => t.any(find.textContaining('Could not find')));
       await t.pumpAndSettle();
       expect(find.textContaining('Could not find'), findsOneWidget);
@@ -356,10 +392,12 @@ void main() {
         picked.delete(recursive: true);
       });
       await pumpBed(
-          t,
-          SetupPage(
-              locator: BonelabLocator(steamRoots: [root.path]),
-              pickFolder: () async => picked.path));
+        t,
+        SetupPage(
+          locator: BonelabLocator(steamRoots: [root.path]),
+          pickFolder: () async => picked.path,
+        ),
+      );
       await settleIo(t, () => t.any(find.text('Found your Mods folder')));
       await t.pumpAndSettle();
       expect(find.text('Found your Mods folder'), findsOneWidget);
@@ -370,10 +408,12 @@ void main() {
       expect(find.text('Continue'), findsOneWidget);
 
       final cancelled = await pumpBed(
-          t,
-          SetupPage(
-              locator: const BonelabLocator(steamRoots: ['/none']),
-              pickFolder: () async => null));
+        t,
+        SetupPage(
+          locator: const BonelabLocator(steamRoots: ['/none']),
+          pickFolder: () async => null,
+        ),
+      );
       await settleIo(t, () => t.any(find.textContaining('Could not find')));
       await t.tap(find.text('Browse…'));
       await t.pumpAndSettle();
@@ -382,24 +422,29 @@ void main() {
 
     testWidgets('golden', (t) async {
       await pumpBed(
-          t,
-          const SetupPage(
-              locator: BonelabLocator(steamRoots: ['/nonexistent'])));
+        t,
+        const SetupPage(locator: BonelabLocator(steamRoots: ['/nonexistent'])),
+      );
       await settleIo(t, () => t.any(find.textContaining('Could not find')));
       await t.pumpAndSettle();
       await expectLater(
-          find.byType(SetupPage), matchesGoldenFile('goldens/setup.png'));
+        find.byType(SetupPage),
+        matchesGoldenFile('goldens/setup.png'),
+      );
     });
   });
 
   group('ModDetailPage', () {
     testWidgets('shows the mod, comments and actions', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       final bed = await pumpBed(
-          t, Scaffold(body: ModDetailPage(mod: makeMod())),
-          modsDir: dir.path);
+        t,
+        Scaffold(body: ModDetailPage(mod: makeMod())),
+        modsDir: dir.path,
+      );
       await t.pumpAndSettle();
       expect(find.text('Cool Map'), findsWidgets);
       expect(find.text('Subscribe'), findsOneWidget);
@@ -421,14 +466,18 @@ void main() {
       await t.tap(find.text('Download'));
       await t.pump();
       expect(bed.downloads.tasks, isNotEmpty);
-      await settleIo(t, () => bed.downloads.activeCount == 0 && !bed.library.scanning);
+      await settleIo(
+        t,
+        () => bed.downloads.activeCount == 0 && !bed.library.scanning,
+      );
       await t.pumpAndSettle();
     });
 
     testWidgets('posts, replies, edits and deletes comments', (t) async {
       final posted = <String>[];
       final client = MockClient((req) async {
-        if (req.method == 'POST' && req.url.path.contains('comments') &&
+        if (req.method == 'POST' &&
+            req.url.path.contains('comments') &&
             !req.url.path.contains('karma')) {
           posted.add(req.bodyFields['content'] ?? '');
           return http.Response(jsonFor(req), 200);
@@ -441,7 +490,8 @@ void main() {
       t.view.devicePixelRatio = 1.0;
       addTearDown(t.view.reset);
       await t.pumpWidget(
-          bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))));
+        bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))),
+      );
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
 
@@ -483,18 +533,22 @@ void main() {
 
     testWidgets('handles comment load failure', (t) async {
       var fail = true;
-      final client = MockClient((req) async => http.Response(
+      final client = MockClient(
+        (req) async => http.Response(
           req.url.path.contains('comments')
               ? (fail ? '' : jsonFor(req))
               : jsonFor(req),
-          req.url.path.contains('comments') && fail ? 500 : 200));
+          req.url.path.contains('comments') && fail ? 500 : 200,
+        ),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       t.view.physicalSize = const Size(1400, 1000);
       t.view.devicePixelRatio = 1.0;
       addTearDown(t.view.reset);
       await t.pumpWidget(
-          bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))));
+        bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))),
+      );
       await t.pumpAndSettle();
       expect(find.text('Retry'), findsWidgets);
       fail = false;
@@ -507,20 +561,25 @@ void main() {
     testWidgets('golden', (t) async {
       await pumpBed(t, Scaffold(body: ModDetailPage(mod: makeMod())));
       await t.pumpAndSettle();
-      await expectLater(find.byType(ModDetailPage),
-          matchesGoldenFile('goldens/mod_detail.png'));
+      await expectLater(
+        find.byType(ModDetailPage),
+        matchesGoldenFile('goldens/mod_detail.png'),
+      );
     });
   });
 
   group('AppShell', () {
     testWidgets('wide layout shows the sidebar and swaps pages', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       final window = FakeWindowController();
       final bed = await pumpBed(
-          t, AppShell(window: window, showTopBar: true),
-          modsDir: dir.path);
+        t,
+        AppShell(window: window, showTopBar: true),
+        modsDir: dir.path,
+      );
       await t.pumpAndSettle();
       expect(find.byType(TopBar), findsOneWidget);
       expect(find.byType(SideBar), findsOneWidget);
@@ -552,8 +611,7 @@ void main() {
 
     testWidgets('narrow layout uses the drawer', (t) async {
       final window = FakeWindowController();
-      await pumpBed(t, AppShell(window: window),
-          size: const Size(600, 800));
+      await pumpBed(t, AppShell(window: window), size: const Size(600, 800));
       await t.pumpAndSettle();
       expect(find.byType(SideBar), findsNothing);
       expect(find.byType(TopBar), findsOneWidget);
@@ -568,17 +626,25 @@ void main() {
       final window = FakeWindowController();
       await pumpBed(t, AppShell(window: window, showTopBar: true));
       await t.pumpAndSettle();
-      await expectLater(find.byType(AppShell),
-          matchesGoldenFile('goldens/app_shell.png'));
+      await expectLater(
+        find.byType(AppShell),
+        matchesGoldenFile('goldens/app_shell.png'),
+      );
     });
 
     testWidgets('golden dark zh', (t) async {
       final window = FakeWindowController();
-      await pumpBed(t, AppShell(window: window, showTopBar: true),
-          brightness: Brightness.dark, locale: const Locale('zh', 'Hans'));
+      await pumpBed(
+        t,
+        AppShell(window: window, showTopBar: true),
+        brightness: Brightness.dark,
+        locale: const Locale('zh', 'Hans'),
+      );
       await t.pumpAndSettle();
-      await expectLater(find.byType(AppShell),
-          matchesGoldenFile('goldens/app_shell_dark_zh.png'));
+      await expectLater(
+        find.byType(AppShell),
+        matchesGoldenFile('goldens/app_shell_dark_zh.png'),
+      );
     });
   });
 }

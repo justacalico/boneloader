@@ -7,9 +7,9 @@ import '../utils/version_utils.dart';
 
 class VersionStore extends ChangeNotifier {
   VersionStore(this._checker, {PackageInfo? info})
-      : _installed = info != null
-            ? Version.tryParse(info.version) ?? const Version(0, 0, 0)
-            : const Version(0, 0, 0);
+    : _installed = info != null
+          ? Version.tryParse(info.version) ?? const Version(0, 0, 0)
+          : const Version(0, 0, 0);
 
   final VersionChecker _checker;
   final Version _installed;

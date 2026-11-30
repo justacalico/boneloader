@@ -30,10 +30,12 @@ void main() {
     t.view.physicalSize = const Size(1200, 800);
     t.view.devicePixelRatio = 1.0;
     addTearDown(t.view.reset);
-    await t.pumpWidget(BoneloaderApp(
-      prefs: prefs,
-      locator: const BonelabLocator(steamRoots: ['/nonexistent-xyz']),
-    ));
+    await t.pumpWidget(
+      BoneloaderApp(
+        prefs: prefs,
+        locator: const BonelabLocator(steamRoots: ['/nonexistent-xyz']),
+      ),
+    );
     await t.pump();
     expect(find.byType(SetupPage), findsOneWidget);
   });
@@ -44,18 +46,21 @@ void main() {
     t.view.physicalSize = const Size(1200, 800);
     t.view.devicePixelRatio = 1.0;
     addTearDown(t.view.reset);
-    await t.pumpWidget(BoneloaderApp(
-      prefs: prefs,
-      window: FakeWindowController(),
-      packageInfo: PackageInfo(
+    await t.pumpWidget(
+      BoneloaderApp(
+        prefs: prefs,
+        window: FakeWindowController(),
+        packageInfo: PackageInfo(
           appName: 'Boneloader',
           packageName: 'x',
           version: '1.0.0',
           buildNumber: '1',
-          buildSignature: ''),
-      showTopBar: true,
-      filePickerResult: () async => '/tmp',
-    ));
+          buildSignature: '',
+        ),
+        showTopBar: true,
+        filePickerResult: () async => '/tmp',
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.byType(AppShell), findsOneWidget);
   });
@@ -77,15 +82,19 @@ void main() {
 
   group('localizations', () {
     test('supported locales and delegate', () async {
-      expect(AppLocalizations.supportedLocales.map((l) => l.languageCode),
-          containsAll(['en', 'zh', 'ru', 'ga']));
       expect(
-          await AppLocalizations.delegate.load(const Locale('en', 'GB')),
-          isA<AppLocalizations>());
-      expect(AppLocalizations.delegate.isSupported(const Locale('ru')),
-          isTrue);
-      expect(AppLocalizations.delegate.shouldReload(AppLocalizations.delegate),
-          isFalse);
+        AppLocalizations.supportedLocales.map((l) => l.languageCode),
+        containsAll(['en', 'zh', 'ru', 'ga']),
+      );
+      expect(
+        await AppLocalizations.delegate.load(const Locale('en', 'GB')),
+        isA<AppLocalizations>(),
+      );
+      expect(AppLocalizations.delegate.isSupported(const Locale('ru')), isTrue);
+      expect(
+        AppLocalizations.delegate.shouldReload(AppLocalizations.delegate),
+        isFalse,
+      );
     });
 
     test('each locale resolves strings', () {
@@ -101,18 +110,27 @@ void main() {
   });
 
   testWidgets('non-english locales render translated strings', (t) async {
-    await pumpBed(t, const Scaffold(body: SettingsPage()),
-        locale: const Locale('ru'));
+    await pumpBed(
+      t,
+      const Scaffold(body: SettingsPage()),
+      locale: const Locale('ru'),
+    );
     await t.pumpAndSettle();
     expect(find.text('Account'), findsNothing);
 
-    await pumpBed(t, const Scaffold(body: SettingsPage()),
-        locale: const Locale('zh', 'Hans'));
+    await pumpBed(
+      t,
+      const Scaffold(body: SettingsPage()),
+      locale: const Locale('zh', 'Hans'),
+    );
     await t.pumpAndSettle();
     expect(find.text('Account'), findsNothing);
 
-    await pumpBed(t, const Scaffold(body: SettingsPage()),
-        locale: const Locale('ga'));
+    await pumpBed(
+      t,
+      const Scaffold(body: SettingsPage()),
+      locale: const Locale('ga'),
+    );
     await t.pumpAndSettle();
     expect(find.text('Account'), findsNothing);
   });

@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 class BonelabLocator {
-  const BonelabLocator(
-      {this.steamRoots, this.userProfile, this.windowsOverride});
+  const BonelabLocator({
+    this.steamRoots,
+    this.userProfile,
+    this.windowsOverride,
+  });
 
   final List<String>? steamRoots;
   final String? userProfile;
@@ -20,14 +23,36 @@ class BonelabLocator {
     if (_isWindows) {
       final profile = userProfile ?? Platform.environment['USERPROFILE'];
       if (profile != null) {
-        out.add(p.join(profile, 'AppData', 'LocalLow',
-            'Stress Level Zero', 'BONELAB', 'Mods'));
+        out.add(
+          p.join(
+            profile,
+            'AppData',
+            'LocalLow',
+            'Stress Level Zero',
+            'BONELAB',
+            'Mods',
+          ),
+        );
       }
     } else {
       for (final lib in await _steamLibraries()) {
-        out.add(p.join(lib, 'steamapps', 'compatdata', appId, 'pfx', 'drive_c',
-            'users', 'steamuser', 'AppData', 'LocalLow', 'Stress Level Zero',
-            'BONELAB', 'Mods'));
+        out.add(
+          p.join(
+            lib,
+            'steamapps',
+            'compatdata',
+            appId,
+            'pfx',
+            'drive_c',
+            'users',
+            'steamuser',
+            'AppData',
+            'LocalLow',
+            'Stress Level Zero',
+            'BONELAB',
+            'Mods',
+          ),
+        );
       }
     }
     return out;
@@ -41,7 +66,8 @@ class BonelabLocator {
   }
 
   Future<List<String>> _steamLibraries() async {
-    final roots = steamRoots ??
+    final roots =
+        steamRoots ??
         [
           '${Platform.environment['HOME']}/.steam/steam',
           '${Platform.environment['HOME']}/.local/share/Steam',
@@ -54,8 +80,9 @@ class BonelabLocator {
       }
       final vdf = File('$root/steamapps/libraryfolders.vdf');
       if (await vdf.exists()) {
-        for (final m in RegExp('"path"\\s+"([^"]+)"')
-            .allMatches(await vdf.readAsString())) {
+        for (final m in RegExp(
+          '"path"\\s+"([^"]+)"',
+        ).allMatches(await vdf.readAsString())) {
           final lib = m.group(1)!.replaceAll('\\\\', '/').replaceAll('\\', '/');
           if (await Directory('$lib/steamapps/common/BONELAB').exists()) {
             libs.add(lib);

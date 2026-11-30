@@ -17,7 +17,11 @@ class SideBar extends StatelessWidget {
     final items = <(AppPage, IconData, String)>[
       (AppPage.browse, Icons.explore_outlined, l10n.navBrowse),
       (AppPage.library, Icons.inventory_2_outlined, l10n.navLibrary),
-      (AppPage.subscriptions, Icons.subscriptions_outlined, l10n.navSubscriptions),
+      (
+        AppPage.subscriptions,
+        Icons.subscriptions_outlined,
+        l10n.navSubscriptions,
+      ),
       (AppPage.downloads, Icons.downloading, l10n.navDownloads),
       (AppPage.settings, Icons.settings_outlined, l10n.navSettings),
     ];
@@ -28,15 +32,17 @@ class SideBar extends StatelessWidget {
         left: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Column(children: [
-            for (final (page, icon, label) in items)
-              _SideBarRow(
-                icon: icon,
-                label: label,
-                selected: page == selected,
-                onTap: () => onSelect(page),
-              ),
-          ]),
+          child: Column(
+            children: [
+              for (final (page, icon, label) in items)
+                _SideBarRow(
+                  icon: icon,
+                  label: label,
+                  selected: page == selected,
+                  onTap: () => onSelect(page),
+                ),
+            ],
+          ),
         ),
       ),
     );

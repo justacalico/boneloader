@@ -66,87 +66,94 @@ class _SignInFormState extends State<SignInForm> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final session = context.watch<SessionStore>();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SegmentedButton<int>(
-        segments: [
-          ButtonSegment(value: 0, label: Text(l10n.signInEmailTab)),
-          ButtonSegment(value: 1, label: Text(l10n.signInTokenTab)),
-        ],
-        selected: {_tab},
-        onSelectionChanged: (s) => setState(() => _tab = s.first),
-      ),
-      const SizedBox(height: 16),
-      if (_tab == 0) ...[
-        TextField(
-          controller: _email,
-          enabled: !_codeSent && !session.busy,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            labelText: l10n.emailLabel,
-            hintText: l10n.emailHint,
-          ),
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) {
-            if (_emailValid && !session.busy) _sendCode(session);
-          },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<int>(
+          segments: [
+            ButtonSegment(value: 0, label: Text(l10n.signInEmailTab)),
+            ButtonSegment(value: 1, label: Text(l10n.signInTokenTab)),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (s) => setState(() => _tab = s.first),
         ),
-        const SizedBox(height: 12),
-        if (!_codeSent)
-          FilledButton(
-            onPressed:
-                session.busy || !_emailValid ? null : () => _sendCode(session),
-            child: Text(l10n.sendCode),
-          )
-        else ...[
-          Text(l10n.codeSentTo(_email.text.trim()),
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 8),
+        const SizedBox(height: 16),
+        if (_tab == 0) ...[
           TextField(
-            controller: _code,
+            controller: _email,
+            enabled: !_codeSent && !session.busy,
+            keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
-              labelText: l10n.codeLabel,
-              hintText: l10n.codeHint,
+              labelText: l10n.emailLabel,
+              hintText: l10n.emailHint,
             ),
+            onChanged: (_) => setState(() {}),
             onSubmitted: (_) {
-              if (!session.busy) _verify(session);
+              if (_emailValid && !session.busy) _sendCode(session);
             },
           ),
           const SizedBox(height: 12),
+          if (!_codeSent)
+            FilledButton(
+              onPressed: session.busy || !_emailValid
+                  ? null
+                  : () => _sendCode(session),
+              child: Text(l10n.sendCode),
+            )
+          else ...[
+            Text(
+              l10n.codeSentTo(_email.text.trim()),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _code,
+              decoration: InputDecoration(
+                labelText: l10n.codeLabel,
+                hintText: l10n.codeHint,
+              ),
+              onSubmitted: (_) {
+                if (!session.busy) _verify(session);
+              },
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: session.busy ? null : () => _verify(session),
+              child: Text(l10n.verifyCode),
+            ),
+          ],
+        ] else ...[
+          Text(l10n.tokenHelp, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _token,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: l10n.tokenLabel,
+              hintText: l10n.tokenHint,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
           FilledButton(
-            onPressed: session.busy ? null : () => _verify(session),
-            child: Text(l10n.verifyCode),
+            onPressed: session.busy || _token.text.trim().isEmpty
+                ? null
+                : () => _signInToken(session),
+            child: Text(l10n.signIn),
           ),
         ],
-      ] else ...[
-        Text(l10n.tokenHelp, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _token,
-          obscureText: true,
-          decoration: InputDecoration(
-            labelText: l10n.tokenLabel,
-            hintText: l10n.tokenHint,
+        if (session.busy) ...[
+          const SizedBox(height: 12),
+          const Center(child: CircularProgressIndicator()),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: session.busy || _token.text.trim().isEmpty
-              ? null
-              : () => _signInToken(session),
-          child: Text(l10n.signIn),
-        ),
+        ],
       ],
-      if (session.busy) ...[
-        const SizedBox(height: 12),
-        const Center(child: CircularProgressIndicator()),
-      ],
-      if (_error != null) ...[
-        const SizedBox(height: 12),
-        Text(_error!,
-            style:
-                TextStyle(color: Theme.of(context).colorScheme.error)),
-      ],
-    ]);
+    );
   }
 }

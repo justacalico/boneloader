@@ -27,20 +27,26 @@ void main() {
   testWidgets('EmptyState renders title, subtitle and action', (t) async {
     var tapped = false;
     await pumpBed(
-        t,
-        const Scaffold(
-            body: EmptyState(
+      t,
+      const Scaffold(
+        body: EmptyState(
           icon: Icons.abc,
           title: 'Nothing here',
           subtitle: 'Try later',
           action: Text('GO'),
-        )));
+        ),
+      ),
+    );
     expect(find.text('Nothing here'), findsOneWidget);
     expect(find.text('Try later'), findsOneWidget);
     expect(find.text('GO'), findsOneWidget);
 
-    await pumpBed(t,
-        const Scaffold(body: EmptyState(icon: Icons.abc, title: 'T')));
+    await pumpBed(
+      t,
+      const Scaffold(
+        body: EmptyState(icon: Icons.abc, title: 'T'),
+      ),
+    );
     expect(find.text('T'), findsOneWidget);
     expect(tapped, isFalse);
   });
@@ -48,10 +54,11 @@ void main() {
   testWidgets('ErrorState retries', (t) async {
     var retried = 0;
     await pumpBed(
-        t,
-        Scaffold(
-            body: ErrorState(
-                message: 'broke', onRetry: () => retried++)));
+      t,
+      Scaffold(
+        body: ErrorState(message: 'broke', onRetry: () => retried++),
+      ),
+    );
     expect(find.text('broke'), findsOneWidget);
     await t.tap(find.text('Retry'));
     expect(retried, 1);
@@ -61,8 +68,12 @@ void main() {
   });
 
   testWidgets('StatChip shows icon and label', (t) async {
-    await pumpBed(t,
-        const Scaffold(body: StatChip(icon: Icons.star, label: '42')));
+    await pumpBed(
+      t,
+      const Scaffold(
+        body: StatChip(icon: Icons.star, label: '42'),
+      ),
+    );
     expect(find.text('42'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsOneWidget);
   });
@@ -73,10 +84,14 @@ void main() {
     await pumpBed(t, const Scaffold(body: ModioImage(url: '')));
     expect(find.byIcon(Icons.extension), findsOneWidget);
     await pumpBed(
-        t,
-        const Scaffold(
-            body: ModioImage(
-                url: 'https://img.mod.io/logo.png', fit: BoxFit.contain)));
+      t,
+      const Scaffold(
+        body: ModioImage(
+          url: 'https://img.mod.io/logo.png',
+          fit: BoxFit.contain,
+        ),
+      ),
+    );
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(ModioImage), findsOneWidget);
@@ -85,13 +100,17 @@ void main() {
   testWidgets('ModCard shows name, author, stats and maturity', (t) async {
     var tapped = false;
     await pumpBed(
-        t,
-        Scaffold(
-            body: SizedBox(
-                width: 300,
-                child: ModCard(
-                    mod: ModioMod.fromJson(modJson(maturity: 3)),
-                    onTap: () => tapped = true))));
+      t,
+      Scaffold(
+        body: SizedBox(
+          width: 300,
+          child: ModCard(
+            mod: ModioMod.fromJson(modJson(maturity: 3)),
+            onTap: () => tapped = true,
+          ),
+        ),
+      ),
+    );
     expect(find.text('Cool Map'), findsOneWidget);
     expect(find.textContaining('Test User'), findsOneWidget);
     expect(find.byIcon(Icons.explicit), findsOneWidget);
@@ -103,21 +122,20 @@ void main() {
   testWidgets('RatingButtons rate and unrate', (t) async {
     final votes = <int>[];
     await pumpBed(
-        t,
-        Scaffold(
-            body: RatingButtons(
-                current: 0, onRate: votes.add)));
+      t,
+      Scaffold(body: RatingButtons(current: 0, onRate: votes.add)),
+    );
     await t.tap(find.byIcon(Icons.thumb_up_outlined));
     await t.tap(find.byIcon(Icons.thumb_down_outlined));
     expect(votes, [1, -1]);
 
     await pumpBed(
-        t,
-        Scaffold(
-            body:
-                RatingButtons(current: 1, onRate: votes.add, busy: true)));
+      t,
+      Scaffold(body: RatingButtons(current: 1, onRate: votes.add, busy: true)),
+    );
     final button = t.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.thumb_up));
+      find.widgetWithIcon(IconButton, Icons.thumb_up),
+    );
     expect(button.onPressed, isNull);
     expect(find.byIcon(Icons.thumb_up), findsOneWidget);
   });
@@ -126,16 +144,18 @@ void main() {
     final karma = <int>[];
     var replied = false;
     await pumpBed(
-        t,
-        Scaffold(
-            body: CommentTile(
+      t,
+      Scaffold(
+        body: CommentTile(
           comment: makeComment(),
           isMine: true,
           onKarma: karma.add,
           onReply: () => replied = true,
           onEdit: () {},
           onDelete: () {},
-        )));
+        ),
+      ),
+    );
     expect(find.text('Great mod!'), findsOneWidget);
     await t.tap(find.byIcon(Icons.arrow_upward));
     await t.tap(find.byIcon(Icons.arrow_downward));
@@ -145,8 +165,7 @@ void main() {
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
 
-    await pumpBed(t,
-        Scaffold(body: CommentTile(comment: makeComment())));
+    await pumpBed(t, Scaffold(body: CommentTile(comment: makeComment())));
     expect(find.text('Reply'), findsNothing);
   });
 
@@ -170,9 +189,9 @@ void main() {
 
   testWidgets('SignInForm email flow sends and verifies a code', (t) async {
     final bed = await pumpBed(
-        t,
-        const Scaffold(
-            body: SingleChildScrollView(child: SignInForm())));
+      t,
+      const Scaffold(body: SingleChildScrollView(child: SignInForm())),
+    );
     await t.enterText(find.byType(TextField).first, 'a@b.c');
     await t.pump();
     await t.tap(find.text('Send sign-in code'));
@@ -186,9 +205,9 @@ void main() {
 
   testWidgets('SignInForm token flow and error states', (t) async {
     final bed = await pumpBed(
-        t,
-        const Scaffold(
-            body: SingleChildScrollView(child: SignInForm())));
+      t,
+      const Scaffold(body: SingleChildScrollView(child: SignInForm())),
+    );
     bed.api.client.accessToken = null;
     await t.tap(find.text('Access token'));
     await t.pump();
@@ -210,13 +229,14 @@ void main() {
   testWidgets('SideBar highlights and selects rows', (t) async {
     AppPage? picked;
     await pumpBed(
-        t,
-        Scaffold(
-            body: SizedBox(
-                width: 260,
-                child: SideBar(
-                    selected: AppPage.browse,
-                    onSelect: (p) => picked = p))));
+      t,
+      Scaffold(
+        body: SizedBox(
+          width: 260,
+          child: SideBar(selected: AppPage.browse, onSelect: (p) => picked = p),
+        ),
+      ),
+    );
     expect(find.text('Browse'), findsOneWidget);
     expect(find.text('Library'), findsOneWidget);
     expect(find.text('Subscriptions'), findsOneWidget);
@@ -224,8 +244,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
     await t.tap(find.text('Downloads'));
     expect(picked, AppPage.downloads);
-    final tile = t.widget<ListTile>(
-        find.widgetWithText(ListTile, 'Browse'));
+    final tile = t.widget<ListTile>(find.widgetWithText(ListTile, 'Browse'));
     expect(tile.selected, isTrue);
   });
 
@@ -238,7 +257,9 @@ void main() {
     await gesture.addPointer(location: t.getCenter(find.byType(TopBar)));
     await t.pump();
     final lights = find.descendant(
-        of: find.byType(TopBar), matching: find.byType(InkWell));
+      of: find.byType(TopBar),
+      matching: find.byType(InkWell),
+    );
     expect(lights, findsNWidgets(3));
     await t.tap(lights.at(0));
     await t.tap(lights.at(1));
@@ -261,8 +282,12 @@ void main() {
 
   testWidgets('TopBar drag starts window dragging', (t) async {
     final window = FakeWindowController();
-    await pumpBed(t,
-        Scaffold(body: TopBar(window: window, title: 'Custom')));
+    await pumpBed(
+      t,
+      Scaffold(
+        body: TopBar(window: window, title: 'Custom'),
+      ),
+    );
     expect(find.text('Custom'), findsOneWidget);
     await t.drag(find.text('Custom'), const Offset(40, 0));
     await t.pump();

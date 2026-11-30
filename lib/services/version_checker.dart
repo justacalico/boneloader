@@ -6,7 +6,10 @@ import '../models/app_update.dart';
 import '../utils/version_utils.dart';
 
 class VersionChecker {
-  const VersionChecker(this._http, {this.projectPath = 'HttpAnimations/boneloader'});
+  const VersionChecker(
+    this._http, {
+    this.projectPath = 'HttpAnimations/boneloader',
+  });
 
   final http.Client _http;
   final String projectPath;
@@ -17,9 +20,12 @@ class VersionChecker {
     var page = 1;
     AppUpdate? best;
     while (true) {
-      final res = await _http.get(Uri.parse(
+      final res = await _http.get(
+        Uri.parse(
           'https://gitlab.com/api/v4/projects/${Uri.encodeComponent(projectPath)}'
-          '/releases?per_page=100&page=$page&order_by=released_at&sort=desc'));
+          '/releases?per_page=100&page=$page&order_by=released_at&sort=desc',
+        ),
+      );
       if (res.statusCode != 200) {
         throw Exception('releases api: ${res.statusCode}');
       }
@@ -30,9 +36,10 @@ class VersionChecker {
         final v = Version.tryParse(tag);
         if (v != null && (best == null || v > best.version)) {
           best = AppUpdate(
-              tag: tag,
-              version: v,
-              url: 'https://gitlab.com/$projectPath/-/releases/$tag');
+            tag: tag,
+            version: v,
+            url: 'https://gitlab.com/$projectPath/-/releases/$tag',
+          );
         }
       }
       if (list.length < 100) break;
@@ -45,7 +52,9 @@ class VersionChecker {
     try {
       final latest = await latestRelease();
       if (latest == null || latest.version > installed) {
-        return latest == null ? UpdateCheckResult.upToDate : UpdateCheckResult.updateAvailable;
+        return latest == null
+            ? UpdateCheckResult.upToDate
+            : UpdateCheckResult.updateAvailable;
       }
       return UpdateCheckResult.upToDate;
     } catch (_) {

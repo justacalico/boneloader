@@ -57,8 +57,8 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('mods');
       addTearDown(() => dir.delete(recursive: true));
       final mod = await Directory('${dir.path}/a.Mod').create();
-      final manifest =
-          await File('${mod.path}/.boneloader.json').writeAsString('{}');
+      final manifest = await File('${mod.path}/.boneloader.json')
+          .writeAsString('{}');
       await Process.run('chmod', ['000', manifest.path]);
       addTearDown(() => Process.run('chmod', ['644', manifest.path]));
       expect(InstalledMod.read(mod), isNull);
@@ -75,10 +75,11 @@ void main() {
     test('ModInstaller writes directory entries from the zip', () async {
       final archive = Archive();
       archive.addFile(ArchiveFile('root/dir/', 0, Uint8List(0)));
-      archive.addFile(ArchiveFile('root/dir/x.txt', 1, Uint8List.fromList([65])));
+      archive.addFile(
+        ArchiveFile('root/dir/x.txt', 1, Uint8List.fromList([65])),
+      );
       final zip = ZipEncoder().encode(archive)!;
-      final client = MockClient(
-          (req) async => http.Response.bytes(zip, 200));
+      final client = MockClient((req) async => http.Response.bytes(zip, 200));
       final dir = await Directory.systemTemp.createTemp('mods');
       addTearDown(() => dir.delete(recursive: true));
       final path = await ModInstaller(client).install(makeMod(), dir.path);
@@ -103,7 +104,8 @@ void main() {
       final gesture = await t.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(
-          t.getTopLeft(find.byType(TopBar)) + const Offset(20, 20));
+        t.getTopLeft(find.byType(TopBar)) + const Offset(20, 20),
+      );
       await t.pump();
       expect(find.byIcon(Icons.close), findsOneWidget);
       expect(find.byIcon(Icons.remove), findsOneWidget);
@@ -158,8 +160,12 @@ void main() {
     });
 
     testWidgets('SignInForm sends and verifies a code by keyboard', (t) async {
-      final client = MockClient((req) async => http.Response(
-          '{}', req.url.path.contains('emailexchange') ? 500 : 200));
+      final client = MockClient(
+        (req) async => http.Response(
+          '{}',
+          req.url.path.contains('emailexchange') ? 500 : 200,
+        ),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       await t.pumpWidget(bed.wrap(Scaffold(body: SignInForm())));
@@ -180,8 +186,7 @@ void main() {
       final client = MockClient((req) async => http.Response('{}', 500));
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
-      await t.pumpWidget(
-          bed.wrap(Scaffold(body: UpdateCheckTile())));
+      await t.pumpWidget(bed.wrap(Scaffold(body: UpdateCheckTile())));
       await t.pumpAndSettle();
       await t.tap(find.text('Check for updates'));
       await t.pumpAndSettle();
@@ -189,12 +194,12 @@ void main() {
     });
 
     testWidgets('UpdateCheckTile shows release and links', (t) async {
-      final client = MockClient((req) async => http.Response(
-          '[{"tag_name":"v9.9.9"}]', 200));
+      final client = MockClient(
+        (req) async => http.Response('[{"tag_name":"v9.9.9"}]', 200),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
-      await t.pumpWidget(
-          bed.wrap(Scaffold(body: UpdateCheckTile())));
+      await t.pumpWidget(bed.wrap(Scaffold(body: UpdateCheckTile())));
       await t.pumpAndSettle();
       await t.tap(find.text('Check for updates'));
       await t.pumpAndSettle();
@@ -208,16 +213,22 @@ void main() {
 
   group('app shell', () {
     testWidgets('BoneloaderApp creates all providers', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       await TestBed.initPrefs({'bonelab.mods_dir': dir.path});
-      final client = MockClient((req) async => http.Response(jsonFor(req), 200));
-      await t.pumpWidget(BoneloaderApp(
+      final client = MockClient(
+        (req) async => http.Response(jsonFor(req), 200),
+      );
+      await t.pumpWidget(
+        BoneloaderApp(
           prefs: TestBed.prefs,
           httpClient: client,
           window: FakeWindowController(),
-          showTopBar: false));
+          showTopBar: false,
+        ),
+      );
       await t.pumpAndSettle();
       final ctx = t.element(find.byType(AppShell));
       expect(ctx.read<SessionStore>(), isNotNull);
@@ -230,8 +241,7 @@ void main() {
 
   group('page extras', () {
     testWidgets('SettingsPage theme dropdown changes mode', (t) async {
-      final bed =
-          await pumpBed(t, const Scaffold(body: SettingsPage()));
+      final bed = await pumpBed(t, const Scaffold(body: SettingsPage()));
       await t.pumpAndSettle();
       await t.tap(find.text('Dark'));
       await t.pumpAndSettle();
@@ -241,20 +251,20 @@ void main() {
     });
 
     testWidgets('BrowsePage loads more and clears filters', (t) async {
-      final client = MockClient((req) async => http.Response(
+      final client = MockClient(
+        (req) async => http.Response(
           req.url.path.contains('taggroups')
               ? '{"data":[{"name":"Category","multiple":true,"tags":["Map"]}]}'
               : req.url.path.endsWith('/mods')
-                  ? jsonEncode({
-                      'data': [
-                        modJson(),
-                        modJson(id: 102, name: 'Second Mod'),
-                      ],
-                      'result_count': 2,
-                      'result_total': 9,
-                    })
-                  : jsonFor(req),
-          200));
+              ? jsonEncode({
+                  'data': [modJson(), modJson(id: 102, name: 'Second Mod')],
+                  'result_count': 2,
+                  'result_total': 9,
+                })
+              : jsonFor(req),
+          200,
+        ),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       await t.pumpWidget(bed.wrap(const Scaffold(body: BrowsePage())));
@@ -272,16 +282,18 @@ void main() {
     });
 
     testWidgets('BrowsePage load more failure keeps the list', (t) async {
-      final client = MockClient((req) async =>
-          http.Response(
-              req.url.queryParameters['_offset'] == '0'
-                  ? jsonEncode({
-                      'data': [modJson()],
-                      'result_count': 1,
-                      'result_total': 9,
-                    })
-                  : '{}',
-              req.url.queryParameters['_offset'] == '0' ? 200 : 500));
+      final client = MockClient(
+        (req) async => http.Response(
+          req.url.queryParameters['_offset'] == '0'
+              ? jsonEncode({
+                  'data': [modJson()],
+                  'result_count': 1,
+                  'result_total': 9,
+                })
+              : '{}',
+          req.url.queryParameters['_offset'] == '0' ? 200 : 500,
+        ),
+      );
       await TestBed.initPrefs(const {});
       final bed = TestBed(httpClient: client);
       await t.pumpWidget(bed.wrap(const Scaffold(body: BrowsePage())));
@@ -301,8 +313,11 @@ void main() {
         return d;
       }))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed =
-          await pumpBed(t, const Scaffold(body: LibraryPage()), modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: LibraryPage()),
+        modsDir: dir.path,
+      );
       await settleIo(t, () => !bed.library.scanning);
       await t.pumpAndSettle();
       await bed.session.signInWithToken('tok');
@@ -319,8 +334,11 @@ void main() {
         return d;
       }))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed =
-          await pumpBed(t, const Scaffold(body: LibraryPage()), modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: LibraryPage()),
+        modsDir: dir.path,
+      );
       await settleIo(t, () => !bed.library.scanning);
       await t.pumpAndSettle();
       expect(find.text('foreign.Mod'), findsOneWidget);
@@ -336,22 +354,29 @@ void main() {
         return d;
       }))!;
       addTearDown(() => dir.delete(recursive: true));
-      final bed = await pumpBed(t, const Scaffold(body: SubscriptionsPage()),
-          modsDir: dir.path);
+      final bed = await pumpBed(
+        t,
+        const Scaffold(body: SubscriptionsPage()),
+        modsDir: dir.path,
+      );
       await bed.library.rescan();
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
       expect(find.text('Everything is up to date'), findsOneWidget);
     });
 
-    testWidgets('ModDetailPage rates, navigates and uses all controls',
-        (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+    testWidgets('ModDetailPage rates, navigates and uses all controls', (
+      t,
+    ) async {
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       final bed = await pumpBed(
-          t, Scaffold(body: ModDetailPage(mod: makeMod())),
-          modsDir: dir.path);
+        t,
+        Scaffold(body: ModDetailPage(mod: makeMod())),
+        modsDir: dir.path,
+      );
       await t.pumpAndSettle();
 
       await t.ensureVisible(find.text('Subscribe'));
@@ -360,8 +385,9 @@ void main() {
       expect(find.text('Sign in to do this'), findsOneWidget);
 
       final rateUp = find.descendant(
-          of: find.byType(RatingButtons),
-          matching: find.byIcon(Icons.thumb_up_outlined));
+        of: find.byType(RatingButtons),
+        matching: find.byIcon(Icons.thumb_up_outlined),
+      );
       await t.ensureVisible(rateUp);
       await t.tap(rateUp);
       await t.pump();
@@ -373,7 +399,8 @@ void main() {
       await bed.session.signInWithToken('tok');
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(
-          bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))));
+        bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))),
+      );
       await t.pumpAndSettle();
       expect(find.text('Thumbs up'), findsOneWidget);
 
@@ -393,12 +420,15 @@ void main() {
     });
 
     testWidgets('ModDetailPage comment chips and submit', (t) async {
-      final dir = (await t
-          .runAsync(() => Directory.systemTemp.createTemp('mods')))!;
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('mods'),
+      ))!;
       addTearDown(() => dir.delete(recursive: true));
       final bed = await pumpBed(
-          t, Scaffold(body: ModDetailPage(mod: makeMod())),
-          modsDir: dir.path);
+        t,
+        Scaffold(body: ModDetailPage(mod: makeMod())),
+        modsDir: dir.path,
+      );
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
 
@@ -432,7 +462,8 @@ void main() {
       t.view.devicePixelRatio = 1.0;
       addTearDown(t.view.reset);
       await t.pumpWidget(
-          bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))));
+        bed.wrap(Scaffold(body: ModDetailPage(mod: makeMod()))),
+      );
       await bed.session.signInWithToken('tok');
       await t.pumpAndSettle();
 
@@ -441,8 +472,9 @@ void main() {
       expect(find.text('Something went wrong'), findsOneWidget);
 
       final rateUp = find.descendant(
-          of: find.byType(RatingButtons),
-          matching: find.byIcon(Icons.thumb_up_outlined));
+        of: find.byType(RatingButtons),
+        matching: find.byIcon(Icons.thumb_up_outlined),
+      );
       await t.ensureVisible(rateUp);
       await t.tap(rateUp);
       await t.pumpAndSettle();
@@ -466,7 +498,10 @@ void main() {
     testWidgets('ModDetailPage empty comments and summary fallback', (t) async {
       final client = MockClient((req) async {
         if (req.url.path.contains('comments')) {
-          return http.Response('{"data":[],"result_count":0,"result_total":0}', 200);
+          return http.Response(
+            '{"data":[],"result_count":0,"result_total":0}',
+            200,
+          );
         }
         return http.Response(jsonFor(req), 200);
       });
@@ -479,8 +514,9 @@ void main() {
       final media = sparse['media'] as Map<String, dynamic>;
       final shots = (media['images'] as List).cast<Object>();
       media['images'] = [...shots, shots.first];
-      await t.pumpWidget(bed.wrap(
-          Scaffold(body: ModDetailPage(mod: ModioMod.fromJson(sparse)))));
+      await t.pumpWidget(
+        bed.wrap(Scaffold(body: ModDetailPage(mod: ModioMod.fromJson(sparse)))),
+      );
       await t.pumpAndSettle();
       expect(find.textContaining('No comments yet'), findsOneWidget);
       expect(find.text('short'), findsOneWidget);

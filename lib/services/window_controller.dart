@@ -48,8 +48,8 @@ class NullWindowController implements WindowController {
 
 WindowController defaultWindowController() =>
     kIsWeb || !(Platform.isLinux || Platform.isWindows || Platform.isMacOS)
-        ? const NullWindowController()
-        : const WindowManagerController();
+    ? const NullWindowController()
+    : const WindowManagerController();
 
 Future<void> initDesktopWindow() async {
   try {

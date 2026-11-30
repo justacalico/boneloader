@@ -119,58 +119,65 @@ class _BrowsePageState extends State<BrowsePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _search,
-              decoration: InputDecoration(
-                hintText: l10n.searchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _search.clear();
-                          _load();
-                        },
-                      ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _search.clear();
+                              _load();
+                            },
+                          ),
+                  ),
+                  onSubmitted: (_) => _load(),
+                ),
               ),
-              onSubmitted: (_) => _load(),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: l10n.filters,
+                isSelected: _filtersOpen,
+                icon: const Icon(Icons.filter_list),
+                onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final s in ModSort.values)
+                  ChoiceChip(
+                    label: Text(_sortLabel(s)),
+                    selected: _sort == s,
+                    onSelected: (_) {
+                      setState(() => _sort = s);
+                      _load();
+                    },
+                  ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            tooltip: l10n.filters,
-            isSelected: _filtersOpen,
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
-          ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(spacing: 8, children: [
-            for (final s in ModSort.values)
-              ChoiceChip(
-                label: Text(_sortLabel(s)),
-                selected: _sort == s,
-                onSelected: (_) {
-                  setState(() => _sort = s);
-                  _load();
-                },
-              ),
-          ]),
         ),
-      ),
-      if (_filtersOpen) _filtersPanel(l10n),
-      Expanded(child: _body(l10n)),
-    ]);
+        if (_filtersOpen) _filtersPanel(l10n),
+        Expanded(child: _body(l10n)),
+      ],
+    );
   }
 
   Widget _filtersPanel(AppLocalizations l10n) {
@@ -184,49 +191,58 @@ class _BrowsePageState extends State<BrowsePage> {
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final g in _tagGroups)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(g.name,
-                      style: Theme.of(context).textTheme.labelMedium),
-                  const SizedBox(height: 4),
-                  Wrap(spacing: 6, runSpacing: 4, children: [
-                    for (final t in g.tags)
-                      FilterChip(
-                        label: Text(t),
-                        selected: _tags.contains(t),
-                        onSelected: (sel) {
-                          setState(() {
-                            if (sel) {
-                              if (!g.multiple) {
-                                _tags.removeWhere(g.tags.contains);
-                              }
-                              _tags.add(t);
-                            } else {
-                              _tags.remove(t);
-                            }
-                          });
-                          _load();
-                        },
-                      ),
-                  ]),
-                ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final g in _tagGroups)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      g.name,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        for (final t in g.tags)
+                          FilterChip(
+                            label: Text(t),
+                            selected: _tags.contains(t),
+                            onSelected: (sel) {
+                              setState(() {
+                                if (sel) {
+                                  if (!g.multiple) {
+                                    _tags.removeWhere(g.tags.contains);
+                                  }
+                                  _tags.add(t);
+                                } else {
+                                  _tags.remove(t);
+                                }
+                              });
+                              _load();
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          if (_tags.isNotEmpty)
-            TextButton.icon(
-              onPressed: () {
-                setState(_tags.clear);
-                _load();
-              },
-              icon: const Icon(Icons.clear_all, size: 16),
-              label: Text(l10n.clearFilters),
-            ),
-        ]),
+            if (_tags.isNotEmpty)
+              TextButton.icon(
+                onPressed: () {
+                  setState(_tags.clear);
+                  _load();
+                },
+                icon: const Icon(Icons.clear_all, size: 16),
+                label: Text(l10n.clearFilters),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -241,36 +257,43 @@ class _BrowsePageState extends State<BrowsePage> {
     if (_searched && _mods.isEmpty) {
       return EmptyState(icon: Icons.search_off, title: l10n.noResults);
     }
-    return ListView(children: [
-      LayoutBuilder(builder: (context, c) {
-        final cols = (c.maxWidth / 220).floor().clamp(1, 6);
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.85,
-          ),
-          itemCount: _mods.length,
-          itemBuilder: (context, i) => ModCard(
-            mod: _mods[i],
-            onTap: () => context.read<NavigationStore>().openModDetail(_mods[i]),
-          ),
-        );
-      }),
-      if (_mods.length < _total)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Center(
-            child: _loading
-                ? const CircularProgressIndicator()
-                : FilledButton.tonal(
-                    onPressed: _loadMore, child: Text(l10n.loadMore)),
-          ),
+    return ListView(
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            final cols = (c.maxWidth / 220).floor().clamp(1, 6);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.85,
+              ),
+              itemCount: _mods.length,
+              itemBuilder: (context, i) => ModCard(
+                mod: _mods[i],
+                onTap: () =>
+                    context.read<NavigationStore>().openModDetail(_mods[i]),
+              ),
+            );
+          },
         ),
-    ]);
+        if (_mods.length < _total)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Center(
+              child: _loading
+                  ? const CircularProgressIndicator()
+                  : FilledButton.tonal(
+                      onPressed: _loadMore,
+                      child: Text(l10n.loadMore),
+                    ),
+            ),
+          ),
+      ],
+    );
   }
 }

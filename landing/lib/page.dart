@@ -52,9 +52,9 @@ class _LandingPageState extends State<LandingPage> {
   void _open(String url) => launchUrl(Uri.parse(url));
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(top: 48, bottom: 16),
-        child: Text(text, style: Theme.of(context).textTheme.headlineSmall),
-      );
+    padding: const EdgeInsets.only(top: 48, bottom: 16),
+    child: Text(text, style: Theme.of(context).textTheme.headlineSmall),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -88,15 +88,16 @@ class _LandingPageState extends State<LandingPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Boneloader',
-                            style: Theme.of(context)
-                                .textTheme
-                                .displayMedium
-                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          'Boneloader',
+                          style: Theme.of(context).textTheme.displayMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 12),
-                        Text(l10n.tagline,
-                            style:
-                                Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          l10n.tagline,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                         const SizedBox(height: 24),
                         Wrap(
                           spacing: 12,
@@ -129,14 +130,30 @@ class _LandingPageState extends State<LandingPage> {
                 spacing: 16,
                 runSpacing: 16,
                 children: [
-                  _feature(Icons.travel_explore, l10n.featureBrowse,
-                      l10n.featureBrowseText, wide),
-                  _feature(Icons.install_desktop_outlined,
-                      l10n.featureInstall, l10n.featureInstallText, wide),
-                  _feature(Icons.subscriptions_outlined, l10n.featureSubs,
-                      l10n.featureSubsText, wide),
-                  _feature(Icons.sync, l10n.featureSync,
-                      l10n.featureSyncText, wide),
+                  _feature(
+                    Icons.travel_explore,
+                    l10n.featureBrowse,
+                    l10n.featureBrowseText,
+                    wide,
+                  ),
+                  _feature(
+                    Icons.install_desktop_outlined,
+                    l10n.featureInstall,
+                    l10n.featureInstallText,
+                    wide,
+                  ),
+                  _feature(
+                    Icons.subscriptions_outlined,
+                    l10n.featureSubs,
+                    l10n.featureSubsText,
+                    wide,
+                  ),
+                  _feature(
+                    Icons.sync,
+                    l10n.featureSync,
+                    l10n.featureSyncText,
+                    wide,
+                  ),
                 ],
               ),
               _sectionTitle(l10n.screenshots),
@@ -156,11 +173,13 @@ class _LandingPageState extends State<LandingPage> {
                 runSpacing: 24,
                 children: [
                   SizedBox(
-                      width: wide ? 340 : double.infinity,
-                      child: const ShowcaseArt(variant: 1, height: 240)),
+                    width: wide ? 340 : double.infinity,
+                    child: const ShowcaseArt(variant: 1, height: 240),
+                  ),
                   SizedBox(
-                      width: wide ? 340 : double.infinity,
-                      child: const ShowcaseArt(variant: 2, height: 240)),
+                    width: wide ? 340 : double.infinity,
+                    child: const ShowcaseArt(variant: 2, height: 240),
+                  ),
                 ],
               ),
               _sectionTitle(l10n.appSectionTitle),
@@ -184,14 +203,12 @@ class _LandingPageState extends State<LandingPage> {
                   FilledButton.tonalIcon(
                     icon: const Icon(Icons.open_in_new),
                     label: Text(l10n.viewOnGitLab),
-                    onPressed: () =>
-                        _open(ReleasesService.releasesUrl),
+                    onPressed: () => _open(ReleasesService.releasesUrl),
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.inventory_2_outlined),
                     label: Text(l10n.flatpakInstall),
-                    onPressed: () =>
-                        _open('boneloader.flatpakref'),
+                    onPressed: () => _open('boneloader.flatpakref'),
                   ),
                 ],
               ),
@@ -232,13 +249,16 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   Widget _screenshot(String asset, bool wide) => SizedBox(
-        width: wide ? 340 : double.infinity,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset(asset, fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox(height: 180)),
-        ),
-      );
+    width: wide ? 340 : double.infinity,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.asset(
+        asset,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const SizedBox(height: 180),
+      ),
+    ),
+  );
 
   Widget _releaseList(LandingLocalizations l10n) {
     if (_error != null) {
@@ -252,9 +272,11 @@ class _LandingPageState extends State<LandingPage> {
     final releases = _releases;
     if (releases == null) {
       return const Center(
-          child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator()));
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
     if (releases.isEmpty) {
       return Text(l10n.downloadsEmpty);
@@ -265,15 +287,17 @@ class _LandingPageState extends State<LandingPage> {
           Card(
             child: ExpansionTile(
               title: Text(release.name),
-              subtitle: Text('${l10n.releasedOn} '
-                  '${(release.releasedAt ?? '').split('T').first}'),
+              subtitle: Text(
+                '${l10n.releasedOn} '
+                '${(release.releasedAt ?? '').split('T').first}',
+              ),
               children: [
                 if (release.assets.isEmpty)
                   ListTile(
                     title: Text(l10n.viewOnGitLab),
                     trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _open(
-                        '${ReleasesService.releasesUrl}/${release.tag}'),
+                    onTap: () =>
+                        _open('${ReleasesService.releasesUrl}/${release.tag}'),
                   )
                 else
                   for (final asset in release.assets)
@@ -299,13 +323,15 @@ class _LandingPageState extends State<LandingPage> {
       },
       items: [
         DropdownMenuItem(
-            value: LandingTheme.system, child: Text(l10n.themeSystem)),
+          value: LandingTheme.system,
+          child: Text(l10n.themeSystem),
+        ),
         DropdownMenuItem(
-            value: LandingTheme.light, child: Text(l10n.themeLight)),
-        DropdownMenuItem(
-            value: LandingTheme.dark, child: Text(l10n.themeDark)),
-        DropdownMenuItem(
-            value: LandingTheme.oled, child: Text(l10n.themeOled)),
+          value: LandingTheme.light,
+          child: Text(l10n.themeLight),
+        ),
+        DropdownMenuItem(value: LandingTheme.dark, child: Text(l10n.themeDark)),
+        DropdownMenuItem(value: LandingTheme.oled, child: Text(l10n.themeOled)),
       ],
     );
   }
@@ -322,8 +348,7 @@ class _LandingPageState extends State<LandingPage> {
           return;
         }
         for (final locale in landingLocales) {
-          if ('${locale.languageCode}_${locale.countryCode ?? ''}' ==
-              value) {
+          if ('${locale.languageCode}_${locale.countryCode ?? ''}' == value) {
             widget.onLocaleChanged(locale);
           }
         }

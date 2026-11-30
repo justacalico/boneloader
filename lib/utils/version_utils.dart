@@ -8,8 +8,9 @@ class Version implements Comparable<Version> {
   static Version? tryParse(String input) {
     var s = input.trim();
     if (s.startsWith('v') || s.startsWith('V')) s = s.substring(1);
-    final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.\-]+))?(?:\+[0-9A-Za-z.\-]+)?$')
-        .firstMatch(s);
+    final m = RegExp(
+      r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.\-]+))?(?:\+[0-9A-Za-z.\-]+)?$',
+    ).firstMatch(s);
     if (m == null) return null;
     return Version(
       int.parse(m.group(1)!),

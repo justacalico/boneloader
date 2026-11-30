@@ -8,7 +8,11 @@ import '../state/library_store.dart';
 import '../state/settings_store.dart';
 
 class SetupPage extends StatefulWidget {
-  const SetupPage({super.key, this.locator = const BonelabLocator(), this.pickFolder});
+  const SetupPage({
+    super.key,
+    this.locator = const BonelabLocator(),
+    this.pickFolder,
+  });
 
   final BonelabLocator locator;
   final Future<String?> Function()? pickFolder;
@@ -50,7 +54,7 @@ class _SetupPageState extends State<SetupPage> {
         ? await widget.pickFolder!()
         // coverage:ignore-start
         : await FilePicker.platform.getDirectoryPath();
-        // coverage:ignore-end
+    // coverage:ignore-end
     if (picked == null || !mounted) return;
     setState(() {
       _path.text = widget.locator.normalize(picked);
@@ -80,64 +84,81 @@ class _SetupPageState extends State<SetupPage> {
             margin: const EdgeInsets.all(32),
             child: Padding(
               padding: const EdgeInsets.all(28),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.videogame_asset,
-                    size: 56, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 16),
-                Text(l10n.setupTitle,
-                    style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 8),
-                Text(l10n.setupSubtitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium),
-                const SizedBox(height: 24),
-                if (_detecting) ...[
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 12),
-                  Text(l10n.detectingPath,
-                      style: Theme.of(context).textTheme.bodySmall),
-                ] else ...[
-                  Row(children: [
-                    Icon(
-                      _found ? Icons.check_circle : Icons.warning_amber,
-                      color: _found
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.error,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _found ? l10n.pathFound : l10n.pathNotFound,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _path,
-                        decoration:
-                            InputDecoration(labelText: l10n.modsFolderLabel),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: _browse,
-                      child: Text(l10n.browseForFolder),
-                    ),
-                  ]),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _saving || _path.text.trim().isEmpty
-                        ? null
-                        : _continue,
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(l10n.continueLabel),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.videogame_asset,
+                    size: 56,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.setupTitle,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.setupSubtitle,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 24),
+                  if (_detecting) ...[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.detectingPath,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ] else ...[
+                    Row(
+                      children: [
+                        Icon(
+                          _found ? Icons.check_circle : Icons.warning_amber,
+                          color: _found
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _found ? l10n.pathFound : l10n.pathNotFound,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _path,
+                            decoration: InputDecoration(
+                              labelText: l10n.modsFolderLabel,
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _browse,
+                          child: Text(l10n.browseForFolder),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _saving || _path.text.trim().isEmpty
+                          ? null
+                          : _continue,
+                      icon: const Icon(Icons.arrow_forward),
+                      label: Text(l10n.continueLabel),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ),
         ),

@@ -6,7 +6,12 @@ import '../models/installed_mod.dart';
 import '../models/modio_mod.dart';
 import '../utils/format_utils.dart';
 
-enum InstallStatus { installed, updateAvailable, notInstalled, foreignInstalled }
+enum InstallStatus {
+  installed,
+  updateAvailable,
+  notInstalled,
+  foreignInstalled,
+}
 
 class LibraryStore extends ChangeNotifier {
   LibraryStore(this._modsDir);

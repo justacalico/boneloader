@@ -73,8 +73,12 @@ void main() {
     });
 
     test('TagGroup fromJson', () {
-      final g = TagGroup.fromJson(
-          {'name': 'Type', 'hidden': true, 'multiple': false, 'tags': ['a', 'b']});
+      final g = TagGroup.fromJson({
+        'name': 'Type',
+        'hidden': true,
+        'multiple': false,
+        'tags': ['a', 'b'],
+      });
       expect(g.name, 'Type');
       expect(g.hidden, isTrue);
       expect(g.multiple, isFalse);
@@ -122,12 +126,14 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('blmod');
       addTearDown(() => dir.delete(recursive: true));
       await File('${dir.path}/file.txt').writeAsString('hello');
-      await File('${dir.path}/.boneloader.json').writeAsString(jsonEncode({
-        'mod_id': 7,
-        'modfile_id': 9,
-        'md5': 'deadbeef',
-        'installed_at': 1700000000,
-      }));
+      await File('${dir.path}/.boneloader.json').writeAsString(
+        jsonEncode({
+          'mod_id': 7,
+          'modfile_id': 9,
+          'md5': 'deadbeef',
+          'installed_at': 1700000000,
+        }),
+      );
       final m = (InstalledMod.read(dir))!;
       expect(m.managed, isTrue);
       expect(m.modId, 7);
@@ -154,7 +160,10 @@ void main() {
       expect(Version.tryParse('v1.2.3'), const Version(1, 2, 3));
       expect(Version.tryParse('V2.0.0'), const Version(2, 0, 0));
       expect(Version.tryParse(' 1.0.1 '), const Version(1, 0, 1));
-      expect(Version.tryParse('1.2.3-beta.1'), const Version(1, 2, 3, 'beta.1'));
+      expect(
+        Version.tryParse('1.2.3-beta.1'),
+        const Version(1, 2, 3, 'beta.1'),
+      );
       expect(Version.tryParse('1.2.3+build'), const Version(1, 2, 3));
       expect(Version.tryParse('junk'), isNull);
       expect(Version.tryParse('1.2'), isNull);
@@ -215,7 +224,10 @@ void main() {
 
   test('AppUpdate holds fields', () {
     const u = AppUpdate(
-        tag: 'v1.2.3', version: Version(1, 2, 3), url: 'https://x');
+      tag: 'v1.2.3',
+      version: Version(1, 2, 3),
+      url: 'https://x',
+    );
     expect(u.tag, 'v1.2.3');
     expect(u.version, const Version(1, 2, 3));
     expect(UpdateCheckResult.values, hasLength(3));

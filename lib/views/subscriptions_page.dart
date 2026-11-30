@@ -32,35 +32,46 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       _kick = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => subs.refresh());
     }
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: Row(children: [
-          Expanded(
-            child: Text(l10n.navSubscriptions,
-                style: Theme.of(context).textTheme.titleLarge),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.navSubscriptions,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              if (subs.lastSynced != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    l10n.lastSynced(formatDateTime(subs.lastSynced)),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: session.isSignedIn && !subs.loading
+                    ? () => subs.refresh()
+                    : null,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.syncSubscriptions),
+              ),
+            ],
           ),
-          if (subs.lastSynced != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(l10n.lastSynced(formatDateTime(subs.lastSynced)),
-                  style: Theme.of(context).textTheme.labelSmall),
-            ),
-          TextButton.icon(
-            onPressed: session.isSignedIn && !subs.loading
-                ? () => subs.refresh()
-                : null,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: Text(l10n.syncSubscriptions),
-          ),
-        ]),
-      ),
-      Expanded(child: _body(l10n, session, subs)),
-    ]);
+        ),
+        Expanded(child: _body(l10n, session, subs)),
+      ],
+    );
   }
 
-  Widget _body(AppLocalizations l10n, SessionStore session,
-      SubscriptionsStore subs) {
+  Widget _body(
+    AppLocalizations l10n,
+    SessionStore session,
+    SubscriptionsStore subs,
+  ) {
     if (!session.isSignedIn) {
       return Center(
         child: ConstrainedBox(
@@ -69,16 +80,23 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
             margin: const EdgeInsets.all(24),
             child: Padding(
               padding: const EdgeInsets.all(20),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(l10n.signInTitle,
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(l10n.signInSubtitle,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.signInTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.signInSubtitle,
                     style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                const SignInForm(),
-              ]),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  const SignInForm(),
+                ],
+              ),
             ),
           ),
         ),
@@ -88,8 +106,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       return const Center(child: CircularProgressIndicator());
     }
     if (subs.error != null && subs.subs.isEmpty) {
-      return ErrorState(
-          message: l10n.somethingWrong, onRetry: subs.refresh);
+      return ErrorState(message: l10n.somethingWrong, onRetry: subs.refresh);
     }
     if (subs.subs.isEmpty) {
       return EmptyState(
@@ -99,28 +116,30 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       );
     }
     final library = context.watch<LibraryStore>();
-    return ListView(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _SyncBanner(subs: subs, library: library),
-      ),
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 260,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.8,
+    return ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _SyncBanner(subs: subs, library: library),
         ),
-        itemCount: subs.subs.length,
-        itemBuilder: (context, i) {
-          final mod = subs.subs[i];
-          return _SubCard(mod: mod, status: library.statusFor(mod));
-        },
-      ),
-    ]);
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 260,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.8,
+          ),
+          itemCount: subs.subs.length,
+          itemBuilder: (context, i) {
+            final mod = subs.subs[i];
+            return _SubCard(mod: mod, status: library.statusFor(mod));
+          },
+        ),
+      ],
+    );
   }
 }
 
@@ -142,8 +161,10 @@ class _SyncBanner extends StatelessWidget {
     if (missing == 0 && updates == 0) {
       return Card(
         child: ListTile(
-          leading: Icon(Icons.check_circle,
-              color: Theme.of(context).colorScheme.primary),
+          leading: Icon(
+            Icons.check_circle,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           title: Text(l10n.allUpToDate),
         ),
       );
@@ -160,8 +181,7 @@ class _SyncBanner extends StatelessWidget {
         trailing: FilledButton(
           onPressed: () {
             final wanted = subs.subs
-                .where((m) =>
-                    library.statusFor(m) != InstallStatus.installed)
+                .where((m) => library.statusFor(m) != InstallStatus.installed)
                 .toList();
             context.read<DownloadsStore>().enqueueAll(wanted);
           },
@@ -198,31 +218,39 @@ class _SubCard extends StatelessWidget {
         onTap: () => context.read<NavigationStore>().openModDetail(mod),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(mod.name,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                mod.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall),
-            Text(l10n.byAuthor(mod.authorName),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Text(
+                l10n.byAuthor(mod.authorName),
                 style: Theme.of(context).textTheme.bodySmall,
-                overflow: TextOverflow.ellipsis),
-            const Spacer(),
-            Row(children: [
-              Icon(Icons.circle, size: 8, color: color),
-              const SizedBox(width: 6),
-              Text(label, style: Theme.of(context).textTheme.labelSmall),
+                overflow: TextOverflow.ellipsis,
+              ),
               const Spacer(),
-              if (status != InstallStatus.installed)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.download,
-                  icon: const Icon(Icons.download, size: 18),
-                  onPressed: () =>
-                      context.read<DownloadsStore>().enqueue(mod),
-                ),
-            ]),
-          ]),
+              Row(
+                children: [
+                  Icon(Icons.circle, size: 8, color: color),
+                  const SizedBox(width: 6),
+                  Text(label, style: Theme.of(context).textTheme.labelSmall),
+                  const Spacer(),
+                  if (status != InstallStatus.installed)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: l10n.download,
+                      icon: const Icon(Icons.download, size: 18),
+                      onPressed: () =>
+                          context.read<DownloadsStore>().enqueue(mod),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

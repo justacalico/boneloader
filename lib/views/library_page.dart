@@ -60,11 +60,13 @@ class _LibraryPageState extends State<LibraryPage> {
         content: Text(l10n.uninstallConfirm(mod.folderName)),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel)),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.confirm)),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.confirm),
+          ),
         ],
       ),
     );
@@ -77,38 +79,46 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final library = context.watch<LibraryStore>();
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: Row(children: [
-          Expanded(
-            child: Text(l10n.installedMods,
-                style: Theme.of(context).textTheme.titleLarge),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.installedMods,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _syncAll,
+                icon: const Icon(Icons.sync, size: 18),
+                label: Text(l10n.downloadAllSubs),
+              ),
+              const SizedBox(width: 4),
+              TextButton.icon(
+                onPressed: library.scanning ? null : library.rescan,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.scanMods),
+              ),
+            ],
           ),
-          TextButton.icon(
-            onPressed: _syncAll,
-            icon: const Icon(Icons.sync, size: 18),
-            label: Text(l10n.downloadAllSubs),
-          ),
-          const SizedBox(width: 4),
-          TextButton.icon(
-            onPressed: library.scanning ? null : library.rescan,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: Text(l10n.scanMods),
-          ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(l10n.downloadAllSubsDesc,
-              style: Theme.of(context).textTheme.bodySmall),
         ),
-      ),
-      const SizedBox(height: 8),
-      Expanded(child: _body(l10n, library)),
-    ]);
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l10n.downloadAllSubsDesc,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(child: _body(l10n, library)),
+      ],
+    );
   }
 
   Widget _body(AppLocalizations l10n, LibraryStore library) {

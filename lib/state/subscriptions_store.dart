@@ -6,7 +6,7 @@ import 'session_store.dart';
 
 class SubscriptionsStore extends ChangeNotifier {
   SubscriptionsStore(this._api, this._session, {DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+    : _now = now ?? DateTime.now;
 
   final ModioApi _api;
   final SessionStore _session;

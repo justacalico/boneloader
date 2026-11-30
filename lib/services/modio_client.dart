@@ -43,17 +43,18 @@ class ModioClient {
     return h;
   }
 
-  Uri _uri(String path, [Map<String, String>? query]) => Uri.parse('$baseUrl$path')
-      .replace(queryParameters: {'api_key': apiKey, ...?query});
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      Uri.parse('$baseUrl$path')
+          .replace(queryParameters: {'api_key': apiKey, ...?query});
 
   Future<dynamic> get(String path, [Map<String, String>? query]) =>
       _send(() => httpClient.get(_uri(path, query), headers: _headers));
 
-  Future<dynamic> post(String path, [Map<String, String>? body]) => _send(() =>
-      httpClient.post(_uri(path), headers: _headers, body: body));
+  Future<dynamic> post(String path, [Map<String, String>? body]) =>
+      _send(() => httpClient.post(_uri(path), headers: _headers, body: body));
 
-  Future<dynamic> put(String path, [Map<String, String>? body]) => _send(() =>
-      httpClient.put(_uri(path), headers: _headers, body: body));
+  Future<dynamic> put(String path, [Map<String, String>? body]) =>
+      _send(() => httpClient.put(_uri(path), headers: _headers, body: body));
 
   Future<dynamic> delete(String path) =>
       _send(() => httpClient.delete(_uri(path), headers: _headers));

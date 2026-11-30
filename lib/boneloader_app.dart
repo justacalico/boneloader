@@ -44,11 +44,11 @@ class BoneloaderApp extends StatelessWidget {
   final BonelabLocator? locator;
 
   static Future<BoneloaderApp> bootstrap() async => BoneloaderApp(
-        prefs: await SharedPreferences.getInstance(),
-        httpClient: http.Client(),
-        window: defaultWindowController(),
-        packageInfo: await PackageInfo.fromPlatform(),
-      );
+    prefs: await SharedPreferences.getInstance(),
+    httpClient: http.Client(),
+    window: defaultWindowController(),
+    packageInfo: await PackageInfo.fromPlatform(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -61,53 +61,61 @@ class BoneloaderApp extends StatelessWidget {
         Provider<ModioApi>.value(value: api),
         Provider<ModInstaller>.value(value: ModInstaller(httpClient)),
         Provider<VersionChecker>.value(value: VersionChecker(httpClient)),
-        Provider<BonelabLocator>.value(value: locator ?? const BonelabLocator()),
+        Provider<BonelabLocator>.value(
+          value: locator ?? const BonelabLocator(),
+        ),
         ChangeNotifierProvider<SettingsStore>.value(value: settings),
         ChangeNotifierProvider<SessionStore>(
-            create: (_) => SessionStore(api, prefs)..restore()),
+          create: (_) => SessionStore(api, prefs)..restore(),
+        ),
         ChangeNotifierProvider<NavigationStore>(
-            create: (_) => NavigationStore()),
+          create: (_) => NavigationStore(),
+        ),
         ChangeNotifierProvider<LibraryStore>(
-            create: (_) => LibraryStore(settings.modsDir ?? '')),
+          create: (_) => LibraryStore(settings.modsDir ?? ''),
+        ),
         ChangeNotifierProvider<DownloadsStore>(
-            create: (c) =>
-                DownloadsStore(c.read<ModInstaller>(), c.read<LibraryStore>())),
+          create: (c) =>
+              DownloadsStore(c.read<ModInstaller>(), c.read<LibraryStore>()),
+        ),
         ChangeNotifierProvider<SubscriptionsStore>(
-            create: (c) =>
-                SubscriptionsStore(c.read<ModioApi>(), c.read<SessionStore>())),
+          create: (c) =>
+              SubscriptionsStore(c.read<ModioApi>(), c.read<SessionStore>()),
+        ),
         ChangeNotifierProvider<VersionStore>(
-            create: (c) => VersionStore(
-                c.read<VersionChecker>(),
-                info: packageInfo)),
+          create: (c) =>
+              VersionStore(c.read<VersionChecker>(), info: packageInfo),
+        ),
       ],
-      child: Builder(builder: (context) {
-        final settings = context.watch<SettingsStore>();
-        return MaterialApp(
-          title: 'Boneloader',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: settings.themeMode,
-          locale: settings.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: settings.needsSetup
-              ? SetupPage(
-                  locator: context.read<BonelabLocator>(),
-                  pickFolder: filePickerResult,
-                )
-              : AppShell(
-                  window: window ?? const NullWindowController(),
-                  showTopBar: showTopBar,
-                ),
-        );
-      }),
+      child: Builder(
+        builder: (context) {
+          final settings = context.watch<SettingsStore>();
+          return MaterialApp(
+            title: 'Boneloader',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: settings.themeMode,
+            locale: settings.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: settings.needsSetup
+                ? SetupPage(
+                    locator: context.read<BonelabLocator>(),
+                    pickFolder: filePickerResult,
+                  )
+                : AppShell(
+                    window: window ?? const NullWindowController(),
+                    showTopBar: showTopBar,
+                  ),
+          );
+        },
+      ),
     );
   }
 }
-

@@ -24,21 +24,25 @@ class InstalledMod {
   final int size;
   final bool managed;
 
-  factory InstalledMod.fromManifest(String folderName, String path, Map<String, dynamic> j,
-      {DateTime? modified, int size = 0}) =>
-      InstalledMod(
-        folderName: folderName,
-        path: path,
-        modId: j['mod_id'] as int?,
-        modfileId: j['modfile_id'] as int?,
-        md5: j['md5'] as String?,
-        installedAt: j['installed_at'] is int
-            ? DateTime.fromMillisecondsSinceEpoch((j['installed_at'] as int) * 1000)
-            : null,
-        modified: modified,
-        size: size,
-        managed: true,
-      );
+  factory InstalledMod.fromManifest(
+    String folderName,
+    String path,
+    Map<String, dynamic> j, {
+    DateTime? modified,
+    int size = 0,
+  }) => InstalledMod(
+    folderName: folderName,
+    path: path,
+    modId: j['mod_id'] as int?,
+    modfileId: j['modfile_id'] as int?,
+    md5: j['md5'] as String?,
+    installedAt: j['installed_at'] is int
+        ? DateTime.fromMillisecondsSinceEpoch((j['installed_at'] as int) * 1000)
+        : null,
+    modified: modified,
+    size: size,
+    managed: true,
+  );
 
   static const manifestName = '.boneloader.json';
 
@@ -51,10 +55,15 @@ class InstalledMod {
     final manifest = File('${dir.path}/$manifestName');
     if (manifest.existsSync()) {
       try {
-        final j = jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
+        final j =
+            jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
         return InstalledMod.fromManifest(
-            dir.uri.pathSegments.where((s) => s.isNotEmpty).last, dir.path, j,
-            modified: stat.modified, size: size);
+          dir.uri.pathSegments.where((s) => s.isNotEmpty).last,
+          dir.path,
+          j,
+          modified: stat.modified,
+          size: size,
+        );
       } on FormatException {
         return null;
       } on FileSystemException {

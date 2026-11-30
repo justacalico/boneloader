@@ -177,11 +177,13 @@ class _ModDetailPageState extends State<ModDetailPage> {
         content: Text(l10n.deleteCommentConfirm),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel)),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.confirm)),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.confirm),
+          ),
         ],
       ),
     );
@@ -218,109 +220,155 @@ class _ModDetailPageState extends State<ModDetailPage> {
     final subs = context.watch<SubscriptionsStore>();
     final library = context.watch<LibraryStore>();
     final status = library.statusFor(mod);
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Row(children: [
-        IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: l10n.back,
-          onPressed: () => context.read<NavigationStore>().closeModDetail(),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(mod.name,
-              style: Theme.of(context).textTheme.headlineSmall,
-              overflow: TextOverflow.ellipsis),
-        ),
-        IconButton(
-          tooltip: l10n.viewOnModio,
-          icon: const Icon(Icons.open_in_new),
-          onPressed: () => launchUrl(Uri.parse(mod.profileUrl)),
-        ),
-      ]),
-      const SizedBox(height: 12),
-      _header(l10n, subs, status),
-      const SizedBox(height: 16),
-      _actionRow(l10n, subs, status),
-      const SizedBox(height: 16),
-      _media(l10n),
-      _description(l10n),
-      const SizedBox(height: 16),
-      _commentsSection(l10n),
-    ]);
-  }
-
-  Widget _header(AppLocalizations l10n, SubscriptionsStore subs,
-      InstallStatus status) {
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 160,
-          height: 90,
-          child: ModioImage(url: mod.logo.hero, fit: BoxFit.cover, iconSize: 40),
-        ),
-      ),
-      const SizedBox(width: 16),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l10n.byAuthor(mod.authorName),
-              style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            StatChip(
-                icon: Icons.download,
-                label: l10n.downloadsCount(formatCount(mod.stats.downloadsTotal))),
-            StatChip(
-                icon: Icons.group,
-                label: l10n.subscribersCount(
-                    formatCount(mod.stats.subscribersTotal))),
-            StatChip(
-                icon: Icons.thumb_up_outlined,
-                label: l10n.ratingSummary(
-                    (mod.ratingRatio * 100).toStringAsFixed(0),
-                    formatCount(mod.stats.ratingsTotal))),
-            if (mod.modfile != null)
-              StatChip(
-                  icon: Icons.storage,
-                  label: l10n.fileSize(formatBytes(mod.modfile!.filesize))),
-          ]),
-          if (mod.tags.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 4, children: [
-              for (final t in mod.tags)
-                Chip(
-                  label: Text(t),
-                  visualDensity: VisualDensity.compact,
-                ),
-            ]),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: l10n.back,
+              onPressed: () => context.read<NavigationStore>().closeModDetail(),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                mod.name,
+                style: Theme.of(context).textTheme.headlineSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.viewOnModio,
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () => launchUrl(Uri.parse(mod.profileUrl)),
+            ),
           ],
-        ]),
-      ),
-    ]);
+        ),
+        const SizedBox(height: 12),
+        _header(l10n, subs, status),
+        const SizedBox(height: 16),
+        _actionRow(l10n, subs, status),
+        const SizedBox(height: 16),
+        _media(l10n),
+        _description(l10n),
+        const SizedBox(height: 16),
+        _commentsSection(l10n),
+      ],
+    );
   }
 
-  Widget _actionRow(AppLocalizations l10n, SubscriptionsStore subs,
-      InstallStatus status) {
+  Widget _header(
+    AppLocalizations l10n,
+    SubscriptionsStore subs,
+    InstallStatus status,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 160,
+            height: 90,
+            child: ModioImage(
+              url: mod.logo.hero,
+              fit: BoxFit.cover,
+              iconSize: 40,
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.byAuthor(mod.authorName),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  StatChip(
+                    icon: Icons.download,
+                    label: l10n.downloadsCount(
+                      formatCount(mod.stats.downloadsTotal),
+                    ),
+                  ),
+                  StatChip(
+                    icon: Icons.group,
+                    label: l10n.subscribersCount(
+                      formatCount(mod.stats.subscribersTotal),
+                    ),
+                  ),
+                  StatChip(
+                    icon: Icons.thumb_up_outlined,
+                    label: l10n.ratingSummary(
+                      (mod.ratingRatio * 100).toStringAsFixed(0),
+                      formatCount(mod.stats.ratingsTotal),
+                    ),
+                  ),
+                  if (mod.modfile != null)
+                    StatChip(
+                      icon: Icons.storage,
+                      label: l10n.fileSize(formatBytes(mod.modfile!.filesize)),
+                    ),
+                ],
+              ),
+              if (mod.tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final t in mod.tags)
+                      Chip(
+                        label: Text(t),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionRow(
+    AppLocalizations l10n,
+    SubscriptionsStore subs,
+    InstallStatus status,
+  ) {
     final subscribed = subs.isSubscribed(mod.id);
     final canDownload = mod.modfile?.binaryUrl != null;
-    return Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      FilledButton.icon(
-        onPressed: _busy ? null : () => _toggleSubscribe(subs),
-        icon: Icon(subscribed ? Icons.check : Icons.add),
-        label: Text(subscribed ? l10n.unsubscribe : l10n.subscribe),
-      ),
-      FilledButton.tonalIcon(
-        onPressed: canDownload && !_busy ? _download : null,
-        icon: const Icon(Icons.download),
-        label: Text(_installLabel(l10n, status)),
-      ),
-      RatingButtons(current: _myRating, onRate: _rate, busy: _busy),
-      if (_ratingLoaded && _myRating != 0)
-        Text(
-          _myRating == 1 ? l10n.thumbsUp : l10n.thumbsDown,
-          style: Theme.of(context).textTheme.labelSmall,
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        FilledButton.icon(
+          onPressed: _busy ? null : () => _toggleSubscribe(subs),
+          icon: Icon(subscribed ? Icons.check : Icons.add),
+          label: Text(subscribed ? l10n.unsubscribe : l10n.subscribe),
         ),
-    ]);
+        FilledButton.tonalIcon(
+          onPressed: canDownload && !_busy ? _download : null,
+          icon: const Icon(Icons.download),
+          label: Text(_installLabel(l10n, status)),
+        ),
+        RatingButtons(current: _myRating, onRate: _rate, busy: _busy),
+        if (_ratingLoaded && _myRating != 0)
+          Text(
+            _myRating == 1 ? l10n.thumbsUp : l10n.thumbsDown,
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+      ],
+    );
   }
 
   String _installLabel(AppLocalizations l10n, InstallStatus status) =>
@@ -342,9 +390,10 @@ class _ModDetailPageState extends State<ModDetailPage> {
         itemBuilder: (context, i) => ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: ModioImage(
-              url: mod.images[i].thumb320 ?? mod.images[i].original,
-              fit: BoxFit.cover,
-              iconSize: 32),
+            url: mod.images[i].thumb320 ?? mod.images[i].original,
+            fit: BoxFit.cover,
+            iconSize: 32,
+          ),
         ),
       ),
     );
@@ -355,53 +404,69 @@ class _ModDetailPageState extends State<ModDetailPage> {
         ? mod.descriptionPlaintext
         : mod.summary;
     final changelog = mod.modfile?.changelog;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (body.isNotEmpty) ...[
-        Text(l10n.descriptionLabel,
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(body),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (body.isNotEmpty) ...[
+          Text(
+            l10n.descriptionLabel,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(body),
+        ],
+        if (changelog != null && changelog.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(l10n.changelog, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(changelog),
+        ],
+        if (mod.dateLive != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.releasedOn(formatDate(mod.dateLive)),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ),
+        if (mod.dateUpdated != null)
+          Text(
+            l10n.updatedOn(formatDate(mod.dateUpdated)),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
       ],
-      if (changelog != null && changelog.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text(l10n.changelog, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(changelog),
-      ],
-      if (mod.dateLive != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(l10n.releasedOn(formatDate(mod.dateLive)),
-              style: Theme.of(context).textTheme.labelSmall),
-        ),
-      if (mod.dateUpdated != null)
-        Text(l10n.updatedOn(formatDate(mod.dateUpdated)),
-            style: Theme.of(context).textTheme.labelSmall),
-    ]);
+    );
   }
 
   Widget _commentsSection(AppLocalizations l10n) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(l10n.commentsCount('$_commentsTotal'),
-          style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 8),
-      if (_watchSession.isSignedIn) _commentBox(l10n),
-      const SizedBox(height: 8),
-      if (_commentsLoading)
-        const Center(child: CircularProgressIndicator())
-      else if (_commentsError)
-        Center(
-          child: TextButton(
-              onPressed: _loadComments, child: Text(l10n.retry)),
-        )
-      else if (_comments.isEmpty)
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(child: Text(l10n.noComments)),
-        )
-      else
-        for (final c in _comments) _commentTile(c, l10n),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.commentsCount('$_commentsTotal'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (_watchSession.isSignedIn) _commentBox(l10n),
+        const SizedBox(height: 8),
+        if (_commentsLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (_commentsError)
+          Center(
+            child: TextButton(
+              onPressed: _loadComments,
+              child: Text(l10n.retry),
+            ),
+          )
+        else if (_comments.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: Text(l10n.noComments)),
+          )
+        else
+          for (final c in _comments) _commentTile(c, l10n),
+      ],
+    );
   }
 
   Widget _commentTile(ModioComment c, AppLocalizations l10n) {
@@ -414,9 +479,9 @@ class _ModDetailPageState extends State<ModDetailPage> {
           : null,
       onEdit: mine
           ? () => setState(() {
-                _editing = c;
-                _comment.text = c.content;
-              })
+              _editing = c;
+              _comment.text = c.content;
+            })
           : null,
       onDelete: mine ? () => _deleteComment(c) : null,
       onKarma: _watchSession.isSignedIn ? (k) => _rateComment(c, k) : null,
@@ -427,40 +492,45 @@ class _ModDetailPageState extends State<ModDetailPage> {
     final replying = _replyTo != null
         ? _comments.where((c) => c.id == _replyTo).firstOrNull
         : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (replying != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: InputChip(
-            label: Text(l10n.replyingTo(replying.user?.shownName ?? '')),
-            onDeleted: () => setState(() => _replyTo = null),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (replying != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: InputChip(
+              label: Text(l10n.replyingTo(replying.user?.shownName ?? '')),
+              onDeleted: () => setState(() => _replyTo = null),
+            ),
           ),
-        ),
-      if (_editing != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: InputChip(
-            label: Text(l10n.editComment),
-            onDeleted: () => setState(() {
-              _editing = null;
-              _comment.clear();
-            }),
+        if (_editing != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: InputChip(
+              label: Text(l10n.editComment),
+              onDeleted: () => setState(() {
+                _editing = null;
+                _comment.clear();
+              }),
+            ),
           ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _comment,
+                decoration: InputDecoration(hintText: l10n.commentHint),
+                onSubmitted: (_) => _postComment(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _busy ? null : _postComment,
+              child: Text(l10n.postComment),
+            ),
+          ],
         ),
-      Row(children: [
-        Expanded(
-          child: TextField(
-            controller: _comment,
-            decoration: InputDecoration(hintText: l10n.commentHint),
-            onSubmitted: (_) => _postComment(),
-          ),
-        ),
-        const SizedBox(width: 8),
-        FilledButton(
-          onPressed: _busy ? null : _postComment,
-          child: Text(l10n.postComment),
-        ),
-      ]),
-    ]);
+      ],
+    );
   }
 }

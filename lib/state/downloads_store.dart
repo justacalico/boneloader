@@ -32,17 +32,21 @@ class DownloadsStore extends ChangeNotifier {
 
   List<DownloadTask> get tasks => UnmodifiableListView(_tasks);
   int get activeCount => _tasks
-      .where((t) =>
-          t.state == TaskState.queued ||
-          t.state == TaskState.downloading ||
-          t.state == TaskState.extracting)
+      .where(
+        (t) =>
+            t.state == TaskState.queued ||
+            t.state == TaskState.downloading ||
+            t.state == TaskState.extracting,
+      )
       .length;
 
   void enqueue(ModioMod mod) {
-    if (_tasks.any((t) =>
-        t.mod.id == mod.id &&
-        t.state != TaskState.done &&
-        t.state != TaskState.failed)) {
+    if (_tasks.any(
+      (t) =>
+          t.mod.id == mod.id &&
+          t.state != TaskState.done &&
+          t.state != TaskState.failed,
+    )) {
       return;
     }
     _tasks.add(DownloadTask(mod));
@@ -62,8 +66,9 @@ class DownloadsStore extends ChangeNotifier {
     try {
       while (true) {
         final task = _tasks.cast<DownloadTask?>().firstWhere(
-            (t) => t!.state == TaskState.queued,
-            orElse: () => null);
+          (t) => t!.state == TaskState.queued,
+          orElse: () => null,
+        );
         if (task == null) break;
         task.state = TaskState.downloading;
         notifyListeners();
@@ -96,7 +101,8 @@ class DownloadsStore extends ChangeNotifier {
 
   void clearFinished() {
     _tasks.removeWhere(
-        (t) => t.state == TaskState.done || t.state == TaskState.failed);
+      (t) => t.state == TaskState.done || t.state == TaskState.failed,
+    );
     notifyListeners();
   }
 }

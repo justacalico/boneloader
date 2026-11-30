@@ -34,8 +34,8 @@ class _LandingAppState extends State<LandingApp> {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
       setState(() {
-        _theme = LandingTheme.values
-                .asNameMap()[prefs.getString('theme')] ??
+        _theme =
+            LandingTheme.values.asNameMap()[prefs.getString('theme')] ??
             LandingTheme.system;
         final loc = prefs.getString('locale');
         if (loc != null) {
@@ -62,7 +62,9 @@ class _LandingAppState extends State<LandingApp> {
       await prefs.remove('locale');
     } else {
       await prefs.setString(
-          'locale', '${locale.languageCode}_${locale.countryCode ?? ''}');
+        'locale',
+        '${locale.languageCode}_${locale.countryCode ?? ''}',
+      );
     }
   }
 
@@ -85,8 +87,10 @@ class _LandingAppState extends State<LandingApp> {
       title: 'Boneloader',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(Brightness.light),
-      darkTheme:
-          _buildTheme(Brightness.dark, oled: _theme == LandingTheme.oled),
+      darkTheme: _buildTheme(
+        Brightness.dark,
+        oled: _theme == LandingTheme.oled,
+      ),
       themeMode: switch (_theme) {
         LandingTheme.system => ThemeMode.system,
         LandingTheme.light => ThemeMode.light,

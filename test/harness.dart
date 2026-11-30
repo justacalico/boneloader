@@ -23,19 +23,19 @@ import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'helpers.dart';
-
-
-
 
 class TestBed {
   TestBed({http.Client? httpClient, this.modsDir = ''})
-      : httpClient = httpClient ?? _defaultClient(),
-        api = ModioApi(ModioClient(httpClient: httpClient ?? _defaultClient())),
-        settings = SettingsStore(_prefsInstance!)..restore();
+    : httpClient = httpClient ?? _defaultClient(),
+      api = ModioApi(ModioClient(httpClient: httpClient ?? _defaultClient())),
+      settings = SettingsStore(_prefsInstance!)..restore();
 
-  static http.Client _defaultClient() => MockClient((req) async =>
-      http.Response(jsonFor(req), req.url.path.contains('boom') ? 500 : 200));
+  static http.Client _defaultClient() => MockClient(
+    (req) async =>
+        http.Response(jsonFor(req), req.url.path.contains('boom') ? 500 : 200),
+  );
 
   static SharedPreferences? _prefsInstance;
   static SharedPreferences get prefs => _prefsInstance!;
@@ -53,20 +53,28 @@ class TestBed {
   late final session = SessionStore(api, prefs);
   late final nav = NavigationStore();
   late final library = LibraryStore(modsDir);
-  late final downloads =
-      DownloadsStore(ModInstaller(httpClient), library);
-  late final subs = SubscriptionsStore(api, session,
-      now: () => DateTime(2024, 6, 15, 10, 30));
-  late final version = VersionStore(VersionChecker(httpClient),
-      info: PackageInfo(
-          appName: 'Boneloader',
-          packageName: 'gitlab.httpanimations.boneloader',
-          version: '1.0.0',
-          buildNumber: '1',
-          buildSignature: ''));
+  late final downloads = DownloadsStore(ModInstaller(httpClient), library);
+  late final subs = SubscriptionsStore(
+    api,
+    session,
+    now: () => DateTime(2024, 6, 15, 10, 30),
+  );
+  late final version = VersionStore(
+    VersionChecker(httpClient),
+    info: PackageInfo(
+      appName: 'Boneloader',
+      packageName: 'gitlab.httpanimations.boneloader',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    ),
+  );
 
-  Widget wrap(Widget child,
-      {Locale? locale, Brightness brightness = Brightness.light}) {
+  Widget wrap(
+    Widget child, {
+    Locale? locale,
+    Brightness brightness = Brightness.light,
+  }) {
     return MultiProvider(
       providers: [
         Provider<ModioApi>.value(value: api),
@@ -84,8 +92,9 @@ class TestBed {
       child: MaterialApp(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
-        themeMode:
-            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        themeMode: brightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
         locale: locale ?? const Locale('en', 'GB'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
@@ -100,18 +109,23 @@ class TestBed {
   }
 }
 
-Future<TestBed> pumpBed(WidgetTester tester, Widget child,
-    {Map<String, Object> prefs = const {},
-    String modsDir = '',
-    Locale? locale,
-    Brightness brightness = Brightness.light,
-    Size size = const Size(1200, 800)}) async {
+Future<TestBed> pumpBed(
+  WidgetTester tester,
+  Widget child, {
+  Map<String, Object> prefs = const {},
+  String modsDir = '',
+  Locale? locale,
+  Brightness brightness = Brightness.light,
+  Size size = const Size(1200, 800),
+}) async {
   await TestBed.initPrefs(prefs);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final bed = TestBed(modsDir: modsDir);
-  await tester.pumpWidget(bed.wrap(child, locale: locale, brightness: brightness));
+  await tester.pumpWidget(
+    bed.wrap(child, locale: locale, brightness: brightness),
+  );
   return bed;
 }
 
@@ -135,8 +149,8 @@ String jsonFor(http.Request req) {
   if (path.contains('/me/ratings')) {
     return toJson({
       'data': [
-        {'rating': 1}
-      ]
+        {'rating': 1},
+      ],
     });
   }
   if (path.contains('taggroups')) {
@@ -145,14 +159,14 @@ String jsonFor(http.Request req) {
         {
           'name': 'Category',
           'multiple': true,
-          'tags': ['Map', 'Weapon']
+          'tags': ['Map', 'Weapon'],
         },
         {
           'name': 'Solo',
           'multiple': false,
-          'tags': ['A', 'B']
+          'tags': ['A', 'B'],
         },
-      ]
+      ],
     });
   }
   if (path.contains('comments')) {
@@ -181,13 +195,17 @@ String _encode(Object o) => jsonEncode(o);
 Future<void> loadTestFonts() => loadAppFonts();
 
 Future<void> pumpIo(WidgetTester t) async {
-  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+  await t.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 10)),
+  );
   await t.pump();
 }
 
 Future<void> settleIo(WidgetTester t, bool Function() done) async {
   for (var i = 0; i < 100 && !done(); i++) {
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
     await t.pump();
   }
 }

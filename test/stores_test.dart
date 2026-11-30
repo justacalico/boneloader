@@ -113,7 +113,9 @@ void main() {
       });
       final prefs = await SharedPreferences.getInstance();
       final store = SessionStore(
-          api((req) async => jsonResponse(userJson())), prefs);
+        api((req) async => jsonResponse(userJson())),
+        prefs,
+      );
       await store.restore();
       expect(store.isSignedIn, isTrue);
       expect(store.user!.username, 'tester');
@@ -123,7 +125,9 @@ void main() {
       SharedPreferences.setMockInitialValues({'modio.access_token': 'tok'});
       final prefs = await SharedPreferences.getInstance();
       final store = SessionStore(
-          api((req) async => jsonResponse(userJson())), prefs);
+        api((req) async => jsonResponse(userJson())),
+        prefs,
+      );
       await store.restore();
       expect(store.isSignedIn, isTrue);
     });
@@ -135,7 +139,9 @@ void main() {
       });
       final prefs = await SharedPreferences.getInstance();
       final store = SessionStore(
-          api((req) async => jsonResponse(userJson())), prefs);
+        api((req) async => jsonResponse(userJson())),
+        prefs,
+      );
       await store.restore();
       expect(store.isSignedIn, isTrue);
     });
@@ -144,7 +150,9 @@ void main() {
       SharedPreferences.setMockInitialValues({'modio.access_token': 'dead'});
       final prefs = await SharedPreferences.getInstance();
       final store = SessionStore(
-          api((req) async => http.Response('{}', 401)), prefs);
+        api((req) async => http.Response('{}', 401)),
+        prefs,
+      );
       await store.restore();
       expect(store.isSignedIn, isFalse);
       expect(prefs.getString('modio.access_token'), isNull);
@@ -153,8 +161,7 @@ void main() {
     test('no token means nothing to restore', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final store =
-          SessionStore(api((req) async => jsonResponse({})), prefs);
+      final store = SessionStore(api((req) async => jsonResponse({})), prefs);
       await store.restore();
       expect(store.isSignedIn, isFalse);
     });
@@ -163,16 +170,17 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final store = SessionStore(
-          api((req) async {
-            if (req.url.path.contains('emailrequest')) {
-              return jsonResponse({});
-            }
-            if (req.url.path.contains('emailexchange')) {
-              return jsonResponse({'access_token': 'tok'});
-            }
-            return jsonResponse(userJson());
-          }),
-          prefs);
+        api((req) async {
+          if (req.url.path.contains('emailrequest')) {
+            return jsonResponse({});
+          }
+          if (req.url.path.contains('emailexchange')) {
+            return jsonResponse({'access_token': 'tok'});
+          }
+          return jsonResponse(userJson());
+        }),
+        prefs,
+      );
       await store.requestCode('a@b.c');
       expect(await store.verifyCode('123'), isTrue);
       expect(store.isSignedIn, isTrue);
@@ -184,15 +192,16 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       var fail = true;
       final store = SessionStore(
-          api((req) async {
-            if (req.url.path.contains('emailexchange')) {
-              return fail
-                  ? http.Response('{}', 403)
-                  : jsonResponse({'access_token': 'tok'});
-            }
-            return fail ? http.Response('{}', 401) : jsonResponse(userJson());
-          }),
-          prefs);
+        api((req) async {
+          if (req.url.path.contains('emailexchange')) {
+            return fail
+                ? http.Response('{}', 403)
+                : jsonResponse({'access_token': 'tok'});
+          }
+          return fail ? http.Response('{}', 401) : jsonResponse(userJson());
+        }),
+        prefs,
+      );
       expect(() => store.verifyCode('x'), throwsA(isA<Exception>()));
       await Future.delayed(Duration.zero);
       expect(store.error, isNotNull);
@@ -232,11 +241,21 @@ void main() {
     test('matches by id then name', () async {
       final store = LibraryStore('/x');
       final mod = makeMod();
-      store.markInstalled(InstalledMod(
-          folderName: 'random', path: '/x/random', modId: mod.id, managed: true));
+      store.markInstalled(
+        InstalledMod(
+          folderName: 'random',
+          path: '/x/random',
+          modId: mod.id,
+          managed: true,
+        ),
+      );
       expect(store.matchFor(mod)!.path, '/x/random');
-      store.markInstalled(const InstalledMod(
-          folderName: 'author1.Cool Map', path: '/x/authormod'));
+      store.markInstalled(
+        const InstalledMod(
+          folderName: 'author1.Cool Map',
+          path: '/x/authormod',
+        ),
+      );
       final other = makeMod(id: 999);
       expect(store.matchFor(other)!.path, '/x/authormod');
       expect(store.matchFor(makeMod(id: 5, name: 'Nope')), isNull);
@@ -248,36 +267,46 @@ void main() {
       expect(store.statusFor(mod), InstallStatus.notInstalled);
 
       store.markInstalled(
-          const InstalledMod(folderName: 'author1.Cool Map', path: '/x/m'));
+        const InstalledMod(folderName: 'author1.Cool Map', path: '/x/m'),
+      );
       expect(store.statusFor(mod), InstallStatus.foreignInstalled);
       store.markRemoved('/x/m');
       expect(store.mods.map((m) => m.path).contains('/x/m'), isFalse);
 
-      store.markInstalled(const InstalledMod(
+      store.markInstalled(
+        const InstalledMod(
           folderName: 'other',
           path: '/x/o',
           modId: 101,
           modfileId: 555,
-          managed: true));
+          managed: true,
+        ),
+      );
       expect(store.statusFor(mod), InstallStatus.installed);
       store.markRemoved('/x/o');
 
-      store.markInstalled(const InstalledMod(
+      store.markInstalled(
+        const InstalledMod(
           folderName: 'older',
           path: '/x/older',
           modId: 101,
           modfileId: 1,
           md5: 'abc123',
-          managed: true));
+          managed: true,
+        ),
+      );
       expect(store.statusFor(mod), InstallStatus.installed);
       store.markRemoved('/x/older');
 
-      store.markInstalled(const InstalledMod(
+      store.markInstalled(
+        const InstalledMod(
           folderName: 'old',
           path: '/x/old',
           modId: 101,
           modfileId: 1,
-          managed: true));
+          managed: true,
+        ),
+      );
       expect(store.statusFor(mod), InstallStatus.updateAvailable);
       store.markRemoved('/x/old');
 
@@ -292,10 +321,11 @@ void main() {
   group('SubscriptionsStore', () {
     test('does nothing signed out', () async {
       final prefs = await SharedPreferences.getInstance();
-      final session = SessionStore(
-          api((req) async => jsonResponse({})), prefs);
+      final session = SessionStore(api((req) async => jsonResponse({})), prefs);
       final store = SubscriptionsStore(
-          api((req) async => jsonResponse({})), session);
+        api((req) async => jsonResponse({})),
+        session,
+      );
       await store.refresh();
       expect(store.subs, isEmpty);
     });
@@ -346,10 +376,14 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final session = SessionStore(
-          api((req) async => jsonResponse(userJson())), prefs);
+        api((req) async => jsonResponse(userJson())),
+        prefs,
+      );
       await session.signInWithToken('tok');
       final store = SubscriptionsStore(
-          api((req) async => http.Response('{}', 500)), session);
+        api((req) async => http.Response('{}', 500)),
+        session,
+      );
       await store.refresh();
       expect(store.error, isNotNull);
       expect(store.loading, isFalse);
@@ -362,8 +396,9 @@ void main() {
       addTearDown(() => dir.delete(recursive: true));
       final library = LibraryStore(dir.path);
       final zip = zipBytes();
-      final installer =
-          ModInstaller(MockClient((req) async => http.Response.bytes(zip, 200)));
+      final installer = ModInstaller(
+        MockClient((req) async => http.Response.bytes(zip, 200)),
+      );
       final store = DownloadsStore(installer, library);
       final mod = makeMod();
       store.enqueue(mod);
@@ -386,13 +421,16 @@ void main() {
       addTearDown(() => dir.delete(recursive: true));
       final library = LibraryStore(dir.path);
       final installer = ModInstaller(
-          MockClient((req) async => http.Response('no', 500)));
+        MockClient((req) async => http.Response('no', 500)),
+      );
       final store = DownloadsStore(installer, library);
       store.enqueueAll([makeMod(), makeMod(id: 2, name: 'Second')]);
       await Future.doWhile(() async {
         await Future.delayed(const Duration(milliseconds: 10));
-        return store.tasks
-            .any((t) => t.state == TaskState.queued || t.state == TaskState.downloading);
+        return store.tasks.any(
+          (t) =>
+              t.state == TaskState.queued || t.state == TaskState.downloading,
+        );
       });
       expect(store.tasks.every((t) => t.state == TaskState.failed), isTrue);
       expect(store.tasks.first.error, isNotNull);
@@ -403,15 +441,21 @@ void main() {
 
   group('VersionStore', () {
     test('dedupes concurrent checks and caches the result', () async {
-      final checker = VersionChecker(MockClient(
-          (req) async => http.Response('[{"tag_name":"v9.9.9"}]', 200)));
-      final store = VersionStore(checker,
-          info: PackageInfo(
-              appName: 'x',
-              packageName: 'y',
-              version: '1.0.0',
-              buildNumber: '1',
-              buildSignature: ''));
+      final checker = VersionChecker(
+        MockClient(
+          (req) async => http.Response('[{"tag_name":"v9.9.9"}]', 200),
+        ),
+      );
+      final store = VersionStore(
+        checker,
+        info: PackageInfo(
+          appName: 'x',
+          packageName: 'y',
+          version: '1.0.0',
+          buildNumber: '1',
+          buildSignature: '',
+        ),
+      );
       expect(store.installed, const Version(1, 0, 0));
       final a = store.check();
       final b = store.check();
@@ -426,7 +470,8 @@ void main() {
 
     test('handles missing PackageInfo and failures', () async {
       final broken = VersionChecker(
-          MockClient((req) async => http.Response('x', 500)));
+        MockClient((req) async => http.Response('x', 500)),
+      );
       final store = VersionStore(broken);
       expect(store.installed, const Version(0, 0, 0));
       await store.check();
