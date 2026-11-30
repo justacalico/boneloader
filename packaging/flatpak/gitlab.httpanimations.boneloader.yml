@@ -1,0 +1,27 @@
+app-id: gitlab.httpanimations.boneloader
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: boneloader
+finish-args:
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --share=ipc
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: boneloader
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 bundle/boneloader /app/bin/boneloader
+      - cp -r bundle/lib bundle/data /app/
+      - sed 's/^Exec=.*/Exec=boneloader/' packaging/boneloader.desktop > boneloader.desktop
+      - install -Dm644 boneloader.desktop /app/share/applications/gitlab.httpanimations.boneloader.desktop
+      - install -Dm644 packaging/boneloader.png /app/share/icons/hicolor/256x256/apps/gitlab.httpanimations.boneloader.png
+    sources:
+      - type: dir
+        path: ../flatpak-stage
+      - type: dir
+        path: ../packaging/linux
+        dest: packaging
